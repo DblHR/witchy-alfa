@@ -97,6 +97,7 @@ static func current_window_size() -> Vector2i:
 static func apply_display() -> void:
 	if not _has_window():
 		return
+	refresh_vsync()
 	DisplayServer.window_set_min_size(WINDOW_MIN_SIZE)
 	if is_fullscreen():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -110,3 +111,12 @@ static func apply_display() -> void:
 	sz = Vector2i(mini(sz.x, screen.size.x), mini(sz.y, screen.size.y))
 	DisplayServer.window_set_size(sz)
 	DisplayServer.window_set_position(screen.position + (screen.size - sz) / 2)
+
+## Вертикальная синхронизация — всегда включена. Заново задаётся при запуске, смене режима экрана
+## и каждый раз, когда окно игры снова получает фокус (Alt+Tab): после многих переключений окон
+## на Windows картинка могла начать рваться (тиринг), как будто синхронизация отвалилась.
+## Повторная установка пересоздаёт цепочку кадров (swapchain) с синхронизацией.
+static func refresh_vsync() -> void:
+	if not _has_window():
+		return
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)

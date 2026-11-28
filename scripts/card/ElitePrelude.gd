@@ -61,15 +61,6 @@ func play(room: Dictionary) -> void:
 	await woken
 	await _restore()
 
-## Короткая фраза при пробуждении (если VN-встреча уже была). true — сказала.
-func say_wake_line() -> bool:
-	if _actor == null:
-		return false
-	var line := _pick(_entry.get("wake_line", []))
-	if line == "":
-		return false
-	return _say(line)
-
 func wake() -> void:
 	if not _waiting:
 		return

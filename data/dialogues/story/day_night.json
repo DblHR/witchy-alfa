@@ -28,8 +28,8 @@
           "text": "Сил совсем нет... Может, лучше поспать?",
           "characters": [{"id": "hero"}],
           "choices": [
-            {"text": "Да, отличная идея!", "icon": "res://assets/ui/emotes/zzz.png"},
-            {"text": "Нет, не время для сна!", "icon": "res://assets/ui/battle/intent_attack.png", "on_choose": {"set_flags": ["fatigue_push_on"]}}
+            {"text": "Нет, не время для сна!", "icon": "res://assets/ui/battle/intent_attack.png", "on_choose": {"set_flags": ["fatigue_push_on"]}},
+            {"text": "Да, отличная идея!", "icon": "res://assets/ui/emotes/zzz.png"}
           ]
         }
       ]

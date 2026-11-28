@@ -13,7 +13,7 @@
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "",
+          "emotion": "nakedConfused",
           "text": "Ох, ребятки... Фух... Вы сильны...",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
@@ -27,14 +27,14 @@
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "",
+          "emotion": "nakedShy",
           "text": "*Вздох*",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "",
+          "emotion": "nakedConfused",
           "text": "Да, получается, что так...",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
@@ -55,7 +55,7 @@
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "",
+          "emotion": "nakedShy",
           "text": "Что?",
           "characters": [{"id": "witch", "emotion": "horny"}, {"id": "fufu"}, {"id": "warrior"}]
         },
@@ -111,14 +111,14 @@
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "shy",
+          "emotion": "nakedShy",
           "text": "Хи-хи~",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "shy",
+          "emotion": "nakedShy",
           "text": "Я могу не растворять, если захочу.",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
@@ -139,7 +139,7 @@
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "",
+          "emotion": "nakedConfused",
           "text": "Хорошо~",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
@@ -181,7 +181,7 @@
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "shy",
+          "emotion": "nakedShy",
           "text": "Ну-ну, не нужно пугать этого мальчика... Он, наверное, и женщину никогда не трогал...",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },

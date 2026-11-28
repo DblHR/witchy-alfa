@@ -279,8 +279,8 @@ func _incoming_damage() -> float:
 	var total := 0.0
 	for e in combat.alive_enemies():
 		var move: EnemyMove = combat.intents.get(e)
-		if move == null or combat.skips_turn(e):
-			continue
+		if move == null or combat.skips_turn(e) or combat.is_charmed(e):
+			continue   ## очарованный враг бьёт своих, не нас
 		var dmg := float(api.shown_damage(e, move)) if api != null else float(move.damage)
 		var n := maxi(1, move.hits)
 		if move.aim == EnemyMove.Aim.ALL_HEROES:

@@ -40,6 +40,11 @@ func _ready() -> void:
 	if pause_menu.has_signal("quit_requested"):
 		pause_menu.connect("quit_requested", Callable(self, "_on_quit"))
 
+## Вернулись в окно игры (Alt+Tab) — снова включить вертикальную синхронизацию (GameSettings.refresh_vsync).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		GameSettings.refresh_vsync()
+
 ## Что делает Esc:
 ##   1) открыта пауза — закрывает настройки / паузу;
 ##   2) открыто дополнительное окно (EscClose: меню колоды, просмотр карт, окно кормления…) — закрывает его;

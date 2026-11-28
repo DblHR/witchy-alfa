@@ -1,14 +1,26 @@
 {
   "_readme": [
-    "Первая встреча с элитой в подземелье (CardBattle._play_elite_intro): по одному разу на каждую героиню.",
-    "id — elite_intro_<id врага без _enemy>: elite_intro_aki, elite_intro_luisa.",
-    "hero — главный герой (Ведьмочка или Воин). Формы слов: {для Ведьмочки|для Воина|для отряда} —",
-    "  третья — если в отряде больше одного персонажа; без третьей — {для Ведьмочки|для Воина}."
+    "Приветствия элиты в подземелье (CardBattle._play_elite_intro): VN-сценка каждый раз, когда игрок будит героиню кликом.",
+    "npc — id героини (aki, luisa), type — elite_greet. Из подходящих берётся с наибольшим priority,",
+    "  среди равных — случайно по weight. Первая встреча — once: true и priority 10, дальше — повторяемые.",
+    "Каждое приветствие увеличивает счётчик elite_met_<id> (сколько раз уже встречались): 1 после первой встречи.",
+    "conditions (все необязательные, можно сочетать):",
+    "  counter_min / counter_max: {\"elite_met_aki\": 3} — встречались хотя бы / не больше N раз;",
+    "  in_party / not_in_party: \"luisa\" или [\"luisa\", \"fufu\"] — кто есть / кого нет в отряде забега;",
+    "  party_size_min / party_size_max: сколько живых в отряде на начало боя (1 — одна главная героиня);",
+    "  main_hero: \"witch\" / \"warrior\"; party_level_min; rooms_cleared_min (комнат пройдено в этом забеге);",
+    "  flag / not_flag; quest_active / quest_completed; seen_dialogue / not_seen_dialogue; trust: {\"aki\": 2}.",
+    "hero — главный герой. Формы слов: {для Ведьмочки|для Воина|для отряда} — третья, если живых больше одного.",
+    "speaker может быть и героиней из отряда (например luisa), если в условиях есть in_party.",
+    "ПОКА ЧЕРНОВИК — фразы потом допишем."
   ],
   "dialogues": [
     {
       "id": "elite_intro_aki",
-      "type": "story",
+      "npc": "aki",
+      "type": "elite_greet",
+      "once": true,
+      "priority": 10,
       "lines": [
         {"speaker": "aki", "text": "О-о-о! {Новое лицо|Новое лицо|Новые лица}! {Ты ранена|Ты ранен|Среди вас есть раненые}? Я всех вылечу!"},
         {"speaker": "hero", "text": "Эм... Думаю, {я вполне здоровая|я вполне здоров|мы вполне здоровые}..."},
@@ -16,12 +28,83 @@
       ]
     },
     {
+      "id": "elite_greet_aki_again",
+      "npc": "aki",
+      "type": "elite_greet",
+      "conditions": {"counter_max": {"elite_met_aki": 2}},
+      "lines": [
+        {"speaker": "aki", "text": "О! {Моя любимая пациентка|Мой любимый пациент|Мои любимые пациенты} вернулись!"},
+        {"speaker": "aki", "text": "Ложитесь, ложитесь, сейчас всё будет~"}
+      ]
+    },
+    {
+      "id": "elite_greet_aki_regular",
+      "npc": "aki",
+      "type": "elite_greet",
+      "conditions": {"counter_min": {"elite_met_aki": 3}},
+      "weight": 2,
+      "lines": [
+        {"speaker": "aki", "text": "Опять {ты|ты|вы}? Я уже завела на {тебя|тебя|вас} отдельную карточку!"}
+      ]
+    },
+    {
+      "id": "elite_greet_aki_solo",
+      "npc": "aki",
+      "type": "elite_greet",
+      "conditions": {"party_size_max": 1, "counter_min": {"elite_met_aki": 1}},
+      "lines": [
+        {"speaker": "aki", "text": "{Одна|Один}? Совсем некому за тобой присмотреть..."},
+        {"speaker": "aki", "text": "Ничего! Теперь я твоя медсестра~"}
+      ]
+    },
+    {
+      "id": "elite_greet_aki_luisa",
+      "npc": "aki",
+      "type": "elite_greet",
+      "priority": 1,
+      "conditions": {"in_party": "luisa", "counter_min": {"elite_met_aki": 1}},
+      "lines": [
+        {"speaker": "aki", "text": "Луиза?! Ты же лежала у меня на соседней койке!"},
+        {"speaker": "luisa", "text": "Сбежала. Кормят плохо."}
+      ]
+    },
+    {
       "id": "elite_intro_luisa",
-      "type": "story",
+      "npc": "luisa",
+      "type": "elite_greet",
+      "once": true,
+      "priority": 10,
       "lines": [
         {"speaker": "luisa", "text": "Добыча сама пришла ко мне в руки? Отлично."},
         {"speaker": "luisa", "text": "..."},
         {"speaker": "luisa", "text": "{Подойди|Подойди|Подойдите} ещё поближе, я не очень хочу за {тобой|тобой|вами} ещё бегать..."}
+      ]
+    },
+    {
+      "id": "elite_greet_luisa_again",
+      "npc": "luisa",
+      "type": "elite_greet",
+      "lines": [
+        {"speaker": "luisa", "text": "Мм?.. Опять {ты|ты|вы}..."},
+        {"speaker": "luisa", "text": "...Ладно, проснулась."}
+      ]
+    },
+    {
+      "id": "elite_greet_luisa_regular",
+      "npc": "luisa",
+      "type": "elite_greet",
+      "conditions": {"counter_min": {"elite_met_luisa": 3}},
+      "lines": [
+        {"speaker": "luisa", "text": "{Ты|Ты|Вы} как будильник. Только хуже."}
+      ]
+    },
+    {
+      "id": "elite_greet_luisa_warrior",
+      "npc": "luisa",
+      "type": "elite_greet",
+      "conditions": {"main_hero": "warrior", "counter_min": {"elite_met_luisa": 1}},
+      "lines": [
+        {"speaker": "luisa", "text": "Мясо в доспехах. Консервы с доставкой."}
       ]
     }
   ]

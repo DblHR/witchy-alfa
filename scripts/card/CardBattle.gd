@@ -2237,29 +2237,31 @@ func _play_quest_intro(room: Dictionary) -> void:
 	if StoryState_ != null:
 		StoryState_.mark_dialogue_seen("find_warrior_room_intro")
 
-## Первая встреча с элитной героиней (Аки / Луиса) — сценка VN, по разу на каждую.
-## Реплики — data/dialogues/story/elite_intro.json (elite_intro_<id>), формы слов — по главному
-## герою и числу живых в отряде ({…|…|мн. число}, StoryDialogueDB.hero_forms).
-## Сначала героиня занята своим делом (ElitePrelude, data/battle/elite_intros.json) и ждёт клика;
-## потом — VN при первой встрече, а дальше — короткая фраза пузырём.
+## Встреча с элитной героиней (Аки / Луиса): сначала она занята своим делом (ElitePrelude,
+## data/battle/elite_intros.json) и ждёт клика, потом — VN-приветствие, каждый раз.
+## Реплики — data/dialogues/story/elite_intro.json: первая встреча и повторные с условиями;
+## счётчик встреч — elite_met_<id>. Формы слов — по главному герою и числу живых в отряде.
+## Тип приветствий элиты в data/dialogues/story/elite_intro.json (npc — id героини).
+const ELITE_GREET_TYPE := "elite_greet"
+
 func _play_elite_intro(room: Dictionary) -> void:
 	_set_battle_ui(false)
 	await _elite_prelude.play(room)
-	var dlg_id := ""
-	if StoryDialogueDB_ != null:
+	if StoryDialogueDB_ != null and StoryState_ != null and DialogueManager_ != null:
 		for e in room.get("enemies", []):
-			var id := "elite_intro_" + String(e).trim_suffix("_enemy")
-			if not StoryDialogueDB_.get_dialogue(id).is_empty():
-				dlg_id = id
-	if dlg_id != "" and StoryState_ != null and DialogueManager_ != null and not StoryState_.has_seen_dialogue(dlg_id):
-		StoryDialogueDB_.party_size_override = _combat.alive_heroes().size()
-		var lines := StoryDialogueDB_.resolve_lines(StoryDialogueDB_.get_dialogue(dlg_id))
-		StoryDialogueDB_.party_size_override = -1
-		StoryState_.mark_dialogue_seen(dlg_id)
-		if not lines.is_empty():
-			await _show_lines_and_wait(lines)
-	elif _elite_prelude.say_wake_line():
-		await _wait(1.4)
+			var girl := String(e).trim_suffix("_enemy")
+			StoryDialogueDB_.party_size_override = _combat.alive_heroes().size()
+			var d := StoryDialogueDB_.pick_npc_dialogue(girl, ELITE_GREET_TYPE)
+			var lines: Array = StoryDialogueDB_.resolve_lines(d) if not d.is_empty() else []
+			StoryDialogueDB_.party_size_override = -1
+			if d.is_empty():
+				continue
+			StoryState_.mark_dialogue_seen(String(d.get("id", "")))
+			StoryState_.add_counter("elite_met_" + girl, 1)
+			StoryDialogueDB_.apply_effects(d.get("on_finish", {}))
+			if not lines.is_empty():
+				await _show_lines_and_wait(lines)
+			break
 	_set_battle_ui(true)
 
 ## Вход в комнату босса — VN-приветствие (data/dialogues/story/boss_intro.json: boss_intro_<id>).

@@ -20,6 +20,9 @@ var seq: Array[Vector2i] = []
 var pos := 0
 var elite := false
 var _slime_scale := Vector2.ONE
+## Анимации «ошибка → снова белые» у стрелок: верное нажатие сразу после ошибки их обрывает,
+## иначе анимация перекрашивала уже нажатую стрелку обратно в белый.
+var _reset_tweens: Array[Tween] = []
 
 func build() -> void:
 	witch = make_sprite(char_texture("witch"), 340)
@@ -44,6 +47,7 @@ func _next_slime() -> void:
 	slime.create_tween().tween_property(slime, "scale", _slime_scale, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var n := int(cfg.get("arrows_elite" if elite else "arrows_normal", 4 if elite else 3))
 	seq.clear()
+	_reset_tweens.clear()
 	for a in arrows:
 		a.queue_free()
 	arrows.clear()
@@ -61,6 +65,7 @@ func key(dir: Vector2i) -> void:
 	if slime == null or seq.is_empty():
 		return
 	if dir == seq[pos]:
+		_stop_reset_fade()
 		arrows[pos].modulate = COL_DONE
 		pos += 1
 		slime.modulate.a = 0.22 + 0.78 * float(pos) / float(seq.size())
@@ -68,15 +73,30 @@ func key(dir: Vector2i) -> void:
 		if pos >= seq.size():
 			_done()
 	else:
+		_stop_reset_fade()
 		for a in arrows:
 			a.modulate = COL_WRONG
-			a.create_tween().tween_property(a, "modulate", Color.WHITE, 0.35)
+			var tw_a := a.create_tween()
+			tw_a.tween_property(a, "modulate", Color.WHITE, 0.35)
+			_reset_tweens.append(tw_a)
 		pos = 0
 		slime.modulate.a = 0.22
 		var x := slime.position.x
 		var tw := slime.create_tween()
 		for dx in [-14.0, 14.0, -8.0, 0.0]:
 			tw.tween_property(slime, "position:x", x + dx, 0.05)
+
+## Оборвать анимацию сброса: стрелки сразу белые (а нажатые дальше покрасятся как надо).
+func _stop_reset_fade() -> void:
+	if _reset_tweens.is_empty():
+		return
+	for tw in _reset_tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_reset_tweens.clear()
+	for a in arrows:
+		if is_instance_valid(a):
+			a.modulate = Color.WHITE
 
 func _done() -> void:
 	add_points(1, slime.position + Vector2(0, -200))

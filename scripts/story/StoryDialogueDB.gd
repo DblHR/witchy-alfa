@@ -363,7 +363,16 @@ var party_size_override := -1
 func party_size() -> int:
 	if party_size_override >= 0:
 		return party_size_override
-	return DungRun.party_ids.size() if DungRun != null else 1
+	return maxi(1, party_members().size())
+
+## id персонажей в отряде забега (без пустых слотов).
+func party_members() -> Array:
+	var out: Array = []
+	if DungRun != null:
+		for pid in DungRun.party_ids:
+			if String(pid) != "":
+				out.append(String(pid))
+	return out
 
 ## {name:ключ} -> имя, которое придумал игрок (StoryState_.custom_names), например {name:rikka_flower}.
 ## Пока имени нет — подставляется DEFAULT_CUSTOM_NAMES или пусто.
@@ -542,6 +551,27 @@ func check_conditions(conditions) -> bool:
 		for did in (c["not_seen_dialogue"] if c["not_seen_dialogue"] is Array else [c["not_seen_dialogue"]]):
 			if StoryState_.has_seen_dialogue(String(did)):
 				return false
+	# "counter_max": {"elite_met_aki": 2} — счётчик не больше 2 (например, вторая-третья встреча).
+	if c.has("counter_max") and StoryState_ != null:
+		for key in c["counter_max"].keys():
+			if StoryState_.get_counter(String(key)) > int(c["counter_max"][key]):
+				return false
+	# "in_party": "luisa" или ["luisa", "aki"] — все они сейчас в отряде; "not_in_party" — никого из них.
+	if c.has("in_party"):
+		var members := party_members()
+		for uid in (c["in_party"] if c["in_party"] is Array else [c["in_party"]]):
+			if not members.has(String(uid)):
+				return false
+	if c.has("not_in_party"):
+		var members2 := party_members()
+		for uid in (c["not_in_party"] if c["not_in_party"] is Array else [c["not_in_party"]]):
+			if members2.has(String(uid)):
+				return false
+	# "party_size_min" / "party_size_max": сколько персонажей в отряде (в бою — сколько живых).
+	if c.has("party_size_min") and party_size() < int(c["party_size_min"]):
+		return false
+	if c.has("party_size_max") and party_size() > int(c["party_size_max"]):
+		return false
 	if c.has("main_hero") and get_main_hero_id() != String(c["main_hero"]):
 		return false
 	if c.has("relationship_min") and StoryState_ != null:

@@ -247,9 +247,19 @@ func set_resident(id: String, on: bool) -> bool:
 		away_until.erase(id)
 		var w: HomeWalker = walkers.get(id)
 		walkers.erase(id)
-		if w != null and is_instance_valid(w):
+		if w != null and is_instance_valid(w) and not _nett_keeps(id):
 			w.evaporate()
 	return true
+
+## Пасхалка в честь тестера nett, который нашёл баг с бесконечными девочками: если цветок Рикки
+## назван «nett», выселенная Луиса никуда не уходит (остаётся гулять), а заселить можно ещё одну.
+const NETT_FLOWER_NAME := "nett"
+const NETT_UNIT := "luisa"
+
+func _nett_keeps(id: String) -> bool:
+	if id != NETT_UNIT or StoryState_ == null:
+		return false
+	return StoryState_.get_custom_name("rikka_flower").strip_edges().to_lower() == NETT_FLOWER_NAME
 
 ## Сколько персонажей сейчас на кровати.
 func bed_occupants() -> int:
