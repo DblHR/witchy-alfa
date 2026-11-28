@@ -5,11 +5,13 @@ class_name SettingsPanel
 ##  - главный герой для диалогов и катсцен (StoryState_.main_hero, хранится в сохранении);
 ##    воин выбирается, только когда он уже есть в ростере;
 ##  - частота реплик в бою и между комнатами (GameSettings, общая для всех сохранений);
+##  - громкость: общая и музыки (Music_ / MusicPlayer, хранится в GameSettings);
 ##  - экран: окно / полный экран (ещё F11 или Alt+Enter) и размер окна (тоже GameSettings).
 
 signal back_requested
 
-const PANEL_SIZE := Vector2(600, 720)
+const PANEL_SIZE := Vector2(600, 800)
+const VOLUME_STEP := 5
 const SELECTED_COLOR := Color(1.0, 0.62, 0.86)
 const HERO_LABELS := {"witch": "Ведьмочка", "warrior": "Воин"}
 
@@ -20,6 +22,8 @@ var _banter_slider: HSlider
 var _banter_caption: Label
 var _screen_buttons: Dictionary = {}   ## false -> «Окно», true -> «Полный экран»
 var _size_label: Label
+var _volume_sliders: Dictionary = {}   ## "master" / "music" -> HSlider
+var _volume_labels: Dictionary = {}
 var _size_prev: Button
 var _size_next: Button
 
@@ -92,6 +96,29 @@ func _build() -> void:
 	box.add_child(_banter_slider)
 
 	box.add_child(GameUi.separator())
+	for key in ["master", "music"]:
+		var vrow := HBoxContainer.new()
+		vrow.add_theme_constant_override("separation", 16)
+		box.add_child(vrow)
+		var vl := Label.new()
+		vl.custom_minimum_size = Vector2(300, 40)
+		vl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		GameUi.style_text(vl, 24)
+		vrow.add_child(vl)
+		var vs := HSlider.new()
+		vs.min_value = 0
+		vs.max_value = 100
+		vs.step = VOLUME_STEP
+		vs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		vs.custom_minimum_size = Vector2(0, 32)
+		GameUi.style_slider(vs)
+		vs.value_changed.connect(_on_volume_changed.bind(key))
+		vrow.add_child(vs)
+		_volume_sliders[key] = vs
+		_volume_labels[key] = vl
+
+	box.add_child(GameUi.separator())
 	var screen_row := HBoxContainer.new()
 	screen_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	screen_row.add_theme_constant_override("separation", 16)
@@ -159,7 +186,28 @@ func refresh() -> void:
 		_hint.text = "Выбор откроется, когда к вам присоединится Воин."
 	_banter_slider.set_value_no_signal(GameSettings.banter_percent())
 	_refresh_banter_caption()
+	_refresh_volume()
 	_refresh_screen()
+
+func _music() -> Node:
+	return get_node_or_null("/root/Music_")
+
+func _refresh_volume() -> void:
+	var m := _music()
+	for key in _volume_sliders.keys():
+		var pct := 0
+		if m != null:
+			pct = int(m.call("master_volume" if key == "master" else "music_volume"))
+		(_volume_sliders[key] as HSlider).set_value_no_signal(pct)
+		(_volume_labels[key] as Label).text = "%s: %d%%" % ["Общая громкость" if key == "master" else "Музыка", pct]
+		(_volume_sliders[key] as HSlider).editable = m != null
+
+func _on_volume_changed(v: float, key: String) -> void:
+	var m := _music()
+	if m == null:
+		return
+	m.call("set_master_volume" if key == "master" else "set_music_volume", int(v))
+	_refresh_volume()
 
 func _refresh_screen() -> void:
 	var full := GameSettings.is_fullscreen()

@@ -1695,6 +1695,10 @@ func _set_stats_hidden(hidden: bool) -> void:
 
 func _show_end_overlay(victory: bool, is_draw: bool) -> void:
 	end_overlay.visible = true
+	# Экран победы / поражения — музыка главного меню (moments.run_end в data/audio/music.json).
+	var music := get_node_or_null("/root/Music_")
+	if music != null:
+		music.call("play_moment", "run_end")
 	if is_draw:
 		end_text.text = "Ничья"
 		end_image.texture = null
