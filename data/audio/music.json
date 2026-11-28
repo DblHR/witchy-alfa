@@ -1,0 +1,27 @@
+{
+  "_readme": [
+    "Музыка (scripts/autoload/MusicPlayer.gd, автозагрузка Music_).",
+    "tracks — треки по имени: путь к файлу (.ogg / .mp3 / .wav) и, если нужно, громкость трека volume_db (минус — тише).",
+    "  Все треки играют по кругу. Нет файла — тишина, без ошибок.",
+    "scenes — какая музыка на какой сцене (путь к .tscn). Сцены, которых нет в списке, — трек default.",
+    "moments — музыка на отдельные моменты внутри сцены (до смены сцены): run_end — экран победы / поражения после забега.",
+    "fade_sec — за сколько секунд один трек плавно сменяется другим.",
+    "default_volume — громкость при первом запуске, % (потом — как выставил игрок в настройках).",
+    "  Проценты «на слух»: 40% музыки — примерно в 6 раз тише полной громкости."
+  ],
+  "tracks": {
+    "menu": {"file": "res://assets/music/Main-Menu-Dreams.ogg", "volume_db": 0.0},
+    "battle": {"file": "res://assets/music/Slime-Battle.ogg", "volume_db": 0.0},
+    "world": {"file": "res://assets/music/Cloudy-Daydream.ogg", "volume_db": 0.0}
+  },
+  "scenes": {
+    "res://scenes/MainMenu.tscn": "menu",
+    "res://scenes/card/CardBattle.tscn": "battle"
+  },
+  "default": "world",
+  "moments": {
+    "run_end": "menu"
+  },
+  "fade_sec": 1.5,
+  "default_volume": {"master": 100, "music": 40}
+}

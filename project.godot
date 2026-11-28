@@ -34,6 +34,7 @@ StoryState_="*res://scripts/autoload/StoryState.gd"
 StoryDialogueDB_="*res://scripts/story/StoryDialogueDB.gd"
 CursorFx_="*res://scripts/autoload/CursorFx.gd"
 DebugStory_="*res://scripts/autoload/DebugStoryPanel.gd"
+Music_="*res://scripts/autoload/MusicPlayer.gd"
 
 [display]
 

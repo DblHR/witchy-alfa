@@ -2,7 +2,7 @@ extends RefCounted
 class_name GameSettings
 ## Настройки игры, общие для всех сохранений: user://settings.cfg.
 ## Сейчас: частота реплик в бою и между комнатами (множитель шансов из data/banter/settings.json),
-## режим экрана (окно / полный экран) и размер окна.
+## режим экрана (окно / полный экран), размер окна, громкость (общая и музыки).
 
 const FILE := "user://settings.cfg"
 const SECTION := "game"
@@ -41,6 +41,16 @@ static func set_banter_percent(value: int) -> void:
 	_ensure()
 	_banter = clampi(value, BANTER_MIN, BANTER_MAX)
 	_cfg.set_value(SECTION, "banter_percent", _banter)
+	_save()
+
+## Любое значение из user://settings.cfg (громкость хранит MusicPlayer: volume_master / volume_music).
+static func get_value(key: String, fallback: Variant) -> Variant:
+	_ensure()
+	return _cfg.get_value(SECTION, key, fallback)
+
+static func set_value(key: String, value: Variant) -> void:
+	_ensure()
+	_cfg.set_value(SECTION, key, value)
 	_save()
 
 # --- Экран ---------------------------------------------------------------------
