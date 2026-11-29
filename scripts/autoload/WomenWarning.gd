@@ -192,18 +192,40 @@ func _swap_in_tree(node: Node, swap: Dictionary) -> void:
 	for c in node.get_children():
 		_swap_in_tree(c, swap)
 
-## Все свойства-картинки объекта (и материала узла): старая из swap — заменить новой.
+## Свойства-картинки у узлов (Sprite2D, TextureRect, TextureButton, NinePatchRect, Button…).
+## Узлы проверяем только по этому списку: обходить все свойства всех узлов долго, и среди них
+## бывают ссылки на уже удалённые объекты (на этом раньше и падало при выключении режима).
+const NODE_TEXTURE_PROPS := ["texture", "texture_normal", "texture_pressed", "texture_hover",
+	"texture_disabled", "texture_focused", "icon"]
+
+## Старая картинка из swap — заменить новой: у узла по списку свойств, у ресурса — по всем его свойствам.
 func _swap_in_object(obj: Object, swap: Dictionary) -> void:
-	if obj == null:
+	if obj == null or not is_instance_valid(obj):
+		return
+	if obj is Node:
+		for prop in NODE_TEXTURE_PROPS:
+			if prop in obj:
+				_swap_prop(obj, prop, swap)
 		return
 	for p in obj.get_property_list():
 		if int(p.get("type", 0)) != TYPE_OBJECT:
 			continue
-		var v = obj.get(String(p["name"]))
-		if v is Texture2D and swap.has((v as Texture2D).get_instance_id()):
-			obj.set(String(p["name"]), swap[(v as Texture2D).get_instance_id()])
+		var prop := String(p["name"])
+		var v = obj.get(prop)
+		if v == null or not is_instance_valid(v):
+			continue
+		if v is Texture2D:
+			_swap_prop(obj, prop, swap)
 		elif v is Resource and String((v as Resource).resource_path).begins_with("res://resources/characters/"):
 			_swap_in_object(v, swap)   ## данные персонажа внутри врага (EnemyDef)
+
+func _swap_prop(obj: Object, prop: String, swap: Dictionary) -> void:
+	var v = obj.get(prop)
+	if v == null or not is_instance_valid(v) or not (v is Texture2D):
+		return
+	var id := (v as Object).get_instance_id()
+	if swap.has(id):
+		obj.set(prop, swap[id])
 
 ## Кэши картинок и размеров в скриптах — собираются заново сами. Скрипты берутся по пути (не по
 ## имени класса): так автозагрузка не тянет их — и их картинки — раньше, чем встанет загрузчик.
