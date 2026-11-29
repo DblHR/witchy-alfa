@@ -34,4 +34,4 @@ metadata/_custom_type_script = "uid://bdctm2hj2xn1j"
 [resource]
 script = ExtResource("1_fft7g")
 steps = Array[ExtResource("2_nw8sk")]([SubResource("Resource_so1aw"), SubResource("Resource_5gsiv"), SubResource("Resource_utbrf"), SubResource("Resource_th2at")])
-name = "Большие тити"
+name = ""

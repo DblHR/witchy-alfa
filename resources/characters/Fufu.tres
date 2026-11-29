@@ -19,7 +19,7 @@
 script = ExtResource("1_ja7c3")
 id = "fufu"
 display_name = "Fufu"
-unit_class = "танк"
+unit_class = "Танк"
 rank = "S"
 battle_texture = ExtResource("1_60fp2")
 base_hp = 500

@@ -77,11 +77,11 @@ static func _bubble(id: String, title: String, hp_min: int, hp_max: int, size: f
 	var m := d.add(_mv("wrap", "Обволочь", EnemyMove.Kind.DEFEND, 40))
 	m.shield = roundi(18 * k)
 	m.support_aim = "neighbour"
-	m.intent = "Щит соседу"
+	m.intent = "Наложить щиты"
 	m = d.add(_mv("patch", "Подлатать", EnemyMove.Kind.HEAL, 35))
 	m.heal = roundi(16 * k)
 	m.support_aim = "wounded_other"
-	m.intent = "Лечит соседа"
+	m.intent = "Вылечить"
 	m.cond = func(api: EnemyApi, me: Unit) -> bool: return api.most_wounded(me, false) != null
 	m = d.add(_mv("poke", "Тычок", EnemyMove.Kind.ATTACK, 25))
 	m.damage = roundi(9 * k)
@@ -99,7 +99,7 @@ static func _acid(id: String, title: String, hp_min: int, hp_max: int, size: flo
 	m.priority = 10
 	m.max_in_row = 1
 	m.intent = "Снять щиты + {d}"
-	m.negative_tip = "Противник разъест щиты всех персонажей — раньше, чем ударят остальные."
+	m.negative_tip = "Противник разъест щиты персонажа до удара."
 	# Щиты снимаются до удара, поэтому урон наносит сам custom.
 	m.manual_damage = true
 	m.custom = func(api: EnemyApi, me: Unit, mv: EnemyMove) -> void:

@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 WomenWarning_="*res://scripts/autoload/WomenWarning.gd"
+Tooltips_="*res://scripts/ui/TooltipBridge.gd"
 SceneRouter_="*uid://bom08qirjxei3"
 SimConfig="*uid://dst7bt8c7xscb"
 CharDB="*uid://cmdc3wqkrx0pl"
@@ -47,7 +48,7 @@ window/stretch/mode="canvas_items"
 
 [gui]
 
-timers/tooltip_delay_sec=0.0
+timers/tooltip_delay_sec=100000.0
 theme/custom="res://ui/AppTheme.tres"
 
 [input]

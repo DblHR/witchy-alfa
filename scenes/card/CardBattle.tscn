@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/battle/end_turn.png" id="end_turn"]
 [ext_resource type="Script" path="res://scripts/card/EnergyOrb.gd" id="energy_orb"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/buttons/endFightButton.png" id="99_end_fight"]
 [node name="CardBattle" type="Node2D" unique_id=2051366954]
 script = ExtResource("1_cardbattle")
 
@@ -301,18 +302,19 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 30
 
-[node name="EndButton" type="Button" parent="EndLayer/EndOverlay" unique_id=1602499870]
+[node name="EndButton" type="TextureButton" parent="EndLayer/EndOverlay" unique_id=1602499870]
 unique_name_in_owner = true
 z_index = 3
 layout_mode = 0
-offset_left = 1593.0
-offset_top = 654.0
-offset_right = 1881.0
-offset_bottom = 745.0
-theme_override_colors/font_color = Color(0.875, 0.875, 0.875, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_font_sizes/font_size = 30
-text = "КОНЧИТЬ"
+offset_left = 1659.0
+offset_top = 622.0
+offset_right = 1815.0
+offset_bottom = 778.0
+pivot_offset = Vector2(78, 78)
+tooltip_text = "Закончить забег"
+texture_normal = ExtResource("99_end_fight")
+ignore_texture_size = true
+stretch_mode = 5
 
 [node name="AutoLayer" type="CanvasLayer" parent="."]
 layer = 3

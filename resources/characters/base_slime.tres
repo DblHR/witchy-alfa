@@ -9,7 +9,7 @@
 script = ExtResource("1_6igbr")
 id = "base_slime"
 display_name = "Slime"
-unit_class = "рядовой враг"
+unit_class = "Рядовой враг"
 battle_texture = ExtResource("1_bnla2")
 base_hp = 54
 attack = 3

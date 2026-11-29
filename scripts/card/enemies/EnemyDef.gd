@@ -50,7 +50,7 @@ func char_data() -> CharacterData:
 		_data.battle_offset_y = -100.0
 	_data.id = id
 	_data.display_name = title
-	_data.unit_class = "босс" if is_boss() else "рядовой враг"
+	_data.unit_class = "Босс" if is_boss() else "Рядовой враг"
 	_data.max_energy = 0
 	_data.card_passive = null
 	return _data

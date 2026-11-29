@@ -36,7 +36,7 @@ const PANEL_TITLE := ShopUi.TITLE_COLOR
 const COIN_TEXT_POS := ShopUi.COIN_TEXT_POS
 
 const TITLES := {
-	"shop": "Тихая лавка Сессилии",
+	"shop": "Лавка Сессилии",
 	"noctris": "Медсестра Ноктрис",
 	"chest": "Сундук",
 }

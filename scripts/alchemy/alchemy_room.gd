@@ -755,7 +755,7 @@ func _set_stage(stage: int) -> void:
 		Stage.PICK:
 			_hint_label.text = "Нажмите на котёл, чтобы выбрать рецепт."
 		Stage.ADD:
-			_hint_label.text = "Тяните ингредиенты из ячеек справа в котёл — или просто кликайте по ячейке." if _shelf_open else "Нажмите на котёл, чтобы снова открыть ингредиенты."
+			_hint_label.text = "Тяните ингредиенты из ячеек справа в котёл." if _shelf_open else "Нажмите на котёл, чтобы снова открыть ингредиенты."
 		Stage.STIR:
 			_hint_label.text = "Зажмите левую кнопку мыши и мешайте по кругу."
 		Stage.PENDULUM:

@@ -85,7 +85,8 @@ const TUTORIAL_SKIP_LAYER := 60
 @onready var end_overlay: Control = %EndOverlay
 @onready var end_image: TextureRect = %EndImage
 @onready var end_text: Label = %EndText
-@onready var end_button: Button = %EndButton
+## «Закончить забег» (картинка assets/ui/buttons/endFightButton.png, узел EndButton в CardBattle.tscn).
+@onready var end_button: TextureButton = %EndButton
 
 var left_team: Array[Unit] = []
 var right_team: Array[Unit] = []
@@ -1674,7 +1675,8 @@ func _apply_run_progress() -> PackedStringArray:
 ## Итог забега: панель со статистикой (CardRunStats) поверх картинки победы/поражения.
 ## Сначала панель скрыта; кнопка под «КОНЧИТЬ» показывает/прячет её.
 const STATS_RECT := Rect2(60, 190, 1500, 860)
-const STATS_TOGGLE_RECT := Rect2(1593, 760, 288, 91)
+## «Показать / скрыть статистику» на экране конца забега — в левом верхнем углу.
+const STATS_TOGGLE_RECT := Rect2(24, 24, 300, 64)
 
 func _show_run_summary(lines: PackedStringArray) -> void:
 	if _stats_panel == null:
@@ -1710,7 +1712,7 @@ func _show_run_summary(lines: PackedStringArray) -> void:
 		_stats_toggle.position = STATS_TOGGLE_RECT.position
 		_stats_toggle.size = STATS_TOGGLE_RECT.size
 		_stats_toggle.focus_mode = Control.FOCUS_NONE
-		_stats_toggle.add_theme_font_size_override("font_size", 22)
+		GameUi.style_button(_stats_toggle, 22)
 		_stats_toggle.pressed.connect(func() -> void: _set_stats_hidden(not _stats_hidden))
 		end_overlay.add_child(_stats_toggle)
 	var label := _stats_panel.find_child("RunSummary", true, false) as RichTextLabel
@@ -1718,7 +1720,7 @@ func _show_run_summary(lines: PackedStringArray) -> void:
 	if _run.endless:
 		rooms = "Бесконечный забег: комната %d" % (_room_index + 1)
 	label.text = _stats.to_bbcode(_relics, lines, DungRun.gold, rooms)
-	# Сначала — только картинка победы/поражения; статистика по кнопке рядом с «КОНЧИТЬ».
+	# Сначала — только картинка победы/поражения; статистика — по кнопке в углу.
 	_set_stats_hidden(true)
 
 func _set_stats_hidden(hidden: bool) -> void:
@@ -1738,7 +1740,6 @@ func _show_end_overlay(victory: bool, is_draw: bool) -> void:
 	if is_draw:
 		end_text.text = "Ничья"
 		end_image.texture = null
-		end_button.text = "Продолжить"
 		return
 	if victory:
 		end_text.text = "УФФ ПОЛЕГЧЕ, КОВБОЙ <3"
@@ -1748,7 +1749,6 @@ func _show_end_overlay(victory: bool, is_draw: bool) -> void:
 		end_text.text = "ЧЁ ЗА ТЕНТАКЛИ КАКОЙ ХЕНТАЙ"
 		end_image.texture = DEFEAT_TEXTURE
 		GalleryData.mark_seen_texture(DEFEAT_TEXTURE)
-	end_button.text = "КОНЧИТЬ"
 
 func _on_end_button_pressed() -> void:
 	if not _ended:
@@ -2146,7 +2146,7 @@ func _buff_entries() -> Array:
 		var pid := _potions[i]
 		if pid == "":
 			out.append({"key": "potion:%d" % i, "potion": true, "empty": true, "title": "Пустой слот зелья",
-				"desc": "Зелья выбираются перед забегом (до двух). Выпитое зелье слот не возвращает."})
+				"desc": "Зелья выбираются перед забегом (до двух). "})
 			continue
 		var item_id := RunItems.get_potion_item_id(pid)
 		out.append({"key": "potion:%d" % i, "potion": true, "icon": Inventory_.get_item_icon(item_id),
@@ -2155,7 +2155,7 @@ func _buff_entries() -> Array:
 	if DungRun.run_fatigue > 0:
 		out.append({"key": FATIGUE_KEY, "icon": load(FATIGUE_ICON) as Texture2D if ResourceLoader.exists(FATIGUE_ICON) else null,
 			"title": "Усталость" if DungRun.run_fatigue == 1 else "Сильная усталость",
-			"desc": "Ушли в подземелье, не выспавшись. Максимум энергии на ход: %d.\nВыспитесь дома, чтобы снять." % max_energy()})
+			"desc": "Ушли в подземелье не выспавшись. Максимум энергии на ход: %d.\nВыспитесь дома, чтобы снять." % max_energy()})
 	for id in _relics.items:
 		out.append({"key": id, "icon": Inventory_.get_item_icon(id), "title": RunItems.get_item_name(id),
 			"desc": RunItems.get_item_desc(id), "stats": _relics.stats_text(id)})

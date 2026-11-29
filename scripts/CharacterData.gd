@@ -3,7 +3,7 @@ class_name CharacterData
 
 @export var id: String
 @export var display_name: String
-@export_enum("воин", "маг", "саппорт", "танк", "рядовой враг", "босс") var unit_class: String = "маг"
+@export_enum("Воин", "Маг", "Саппорт", "Танк", "Рядовой враг", "Босс") var unit_class: String = "Маг"
 @export var tags: Array[String] = []
 
 ## Главный герой (Ведьмочка, Воин): у него нет отношений и повторок — игрок играет за него.

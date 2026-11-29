@@ -54,7 +54,7 @@ func _init() -> void:
 	_phase_moves["summon_minis"] = m
 
 	m = EnemyMove.new("swallow", "Проглотить", EnemyMove.Kind.SWALLOW)
-	m.tip = "Оглушите или очаруйте Фуфу либо нанесите ей %d%% её здоровья — выплюнет раньше." % roundi(SPIT_DAMAGE_SHARE * 100.0)
+	m.tip = "Оглушите или очаруйте Фуфу либо нанесите ей %d%% её здоровья — выплюнет раньше без урона." % roundi(SPIT_DAMAGE_SHARE * 100.0)
 	m.custom = func(api: EnemyApi, me: Unit, _mv: EnemyMove) -> void:
 		swallow(api, me)
 	_phase_moves["swallow"] = m
@@ -66,7 +66,7 @@ func _init() -> void:
 	_phase_moves["summon_girls"] = m
 
 	_digest = EnemyMove.new("digest", "Переваривает", EnemyMove.Kind.DIGEST)
-	_digest.tip = "Пока переваривает, не атакует. В конце хода выплюнет. Оглушите, очаруйте или нанесите ей %d%% здоровья — выплюнет раньше." % roundi(SPIT_DAMAGE_SHARE * 100.0)
+	_digest.tip = "Пока переваривает, не атакует. В конце хода выплюнет. Оглушите, очаруйте или нанесите ей %d%% здоровья — выплюнет раньше без урона." % roundi(SPIT_DAMAGE_SHARE * 100.0)
 	_digest.custom = func(api: EnemyApi, me: Unit, _mv: EnemyMove) -> void:
 		digest(api, me)
 

@@ -29,7 +29,7 @@ static func show_if_needed(host: Node) -> bool:
 func _ready() -> void:
 	layer = 60
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = GameUi.DIM_COLOR
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
@@ -39,7 +39,8 @@ func _ready() -> void:
 	dim.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(640, 0)
+	panel.custom_minimum_size = Vector2(700, 0)
+	GameUi.style_panel(panel)   ## как окна настроек и паузы
 	center.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -57,7 +58,7 @@ func _ready() -> void:
 	q.text = QUESTION
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	q.add_theme_font_size_override("font_size", 26)
+	GameUi.style_text(q, 30)
 	box.add_child(q)
 
 	var row := HBoxContainer.new()
@@ -67,16 +68,15 @@ func _ready() -> void:
 	for opt in OPTIONS:
 		var b := Button.new()
 		b.text = String(opt[1])
-		b.custom_minimum_size = Vector2(220, 60)
-		b.add_theme_font_size_override("font_size", 22)
+		b.custom_minimum_size = Vector2(240, 66)
+		GameUi.style_button(b, 28)
 		b.pressed.connect(_on_pick.bind(String(opt[0])))
 		row.add_child(b)
 
 	var note := Label.new()
 	note.text = FOOTNOTE
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.modulate = Color(1, 1, 1, 0.65)
-	note.add_theme_font_size_override("font_size", 16)
+	GameUi.style_text(note, 18, 0.7)
 	box.add_child(note)
 
 func _on_pick(hero_id: String) -> void:

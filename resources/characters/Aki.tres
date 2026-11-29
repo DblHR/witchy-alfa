@@ -18,7 +18,7 @@
 script = ExtResource("1_ak87d")
 id = "aki"
 display_name = "Aki"
-unit_class = "саппорт"
+unit_class = "Саппорт"
 battle_texture = ExtResource("1_724k4")
 base_hp = 360
 attack = 20

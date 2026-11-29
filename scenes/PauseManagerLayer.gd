@@ -156,7 +156,11 @@ func _process(_delta: float) -> void:
 			_pause_button.position = PAUSE_BUTTON_TUTORIAL_POS
 	# В диалогах кнопку прячем (там свои кнопки сверху); ESC по-прежнему работает.
 	var in_dialogue := DialogueManager_ != null and DialogueManager_.is_showing()
-	_pause_button.visible = not _is_open and PAUSE_BUTTON_SCENES.has(path) and not in_dialogue
+	# Экран конца забега (CardBattle._ended) — без кнопки меню, там своя «Закончить забег».
+	var run_over := false
+	if scene != null and "_ended" in scene:
+		run_over = bool(scene.get("_ended"))
+	_pause_button.visible = not _is_open and PAUSE_BUTTON_SCENES.has(path) and not in_dialogue and not run_over
 
 func _on_node_added(node: Node) -> void:
 	if node is TextureButton and node != _pause_button:

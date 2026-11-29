@@ -30,7 +30,7 @@ static func playable_ids() -> Array[String]:
 	if CharDB == null:
 		return out
 	for c in CharDB.characters:
-		if c is CharacterData and not NOT_PLAYABLE_CLASSES.has((c as CharacterData).unit_class):
+		if c is CharacterData and not NOT_PLAYABLE_CLASSES.has((c as CharacterData).unit_class.to_lower()):
 			out.append((c as CharacterData).id)
 	return out
 

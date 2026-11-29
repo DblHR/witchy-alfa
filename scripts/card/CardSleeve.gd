@@ -61,7 +61,7 @@ static func in_zone(point: Vector2) -> bool:
 
 ## Что написано в подсказке рукава.
 const TIP_TITLE := "Рукав"
-const TIP_TEXT := "Перетащите сюда карту — она не уйдёт в сброс в конце хода и в следующий ход вернётся в руку (добор будет на одну карту меньше). Клик по карте в рукаве — вернуть её в руку сейчас."
+const TIP_TEXT := "Перетащите сюда карту — она не уйдёт в сброс в конце хода и в следующий ход вернётся в руку. Клик по карте в рукаве — вернуть её в руку сейчас."
 
 func _show_tip() -> void:
 	HoverTips.show_tips(self, HoverTips.screen_rect.bind(self), [HoverTips.box(TIP_TITLE, TIP_TEXT, Color(0.8, 0.7, 1.0))])

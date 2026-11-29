@@ -16,7 +16,7 @@
       "id": "day_night_shop_closed",
       "type": "system",
       "lines": [
-        {"speaker": "hero", "text": "Рикка уже закончила работать, надо навестить её днём.", "characters": [{"id": "hero"}]}
+        {"speaker": "hero", "text": "Рикка уже закончила работать, навещу её днём.", "characters": [{"id": "hero"}]}
       ]
     },
     {

@@ -369,7 +369,7 @@ func _refresh(message: String = "") -> void:
 	if _reroll != null:
 		var used := DungRun.ground_shop_rerolled_today()
 		_reroll.disabled = not DungRun.can_reroll_ground_shop()
-		_reroll.tooltip_text = "Уже обновляли сегодня — новый товар утром." if used else ("Обновить товар за %d золота (раз в день)." % DungRun.RIKKA_REROLL_PRICE if DungRun.gold >= DungRun.RIKKA_REROLL_PRICE else "Не хватает золота.")
+		_reroll.tooltip_text = "Уже обновляли сегодня — новый товар в другой день." if used else ("Обновить товар за %d золота (раз в день)." % DungRun.RIKKA_REROLL_PRICE if DungRun.gold >= DungRun.RIKKA_REROLL_PRICE else "Не хватает золота.")
 		_reroll.mouse_default_cursor_shape = Control.CURSOR_ARROW if _reroll.disabled else Control.CURSOR_POINTING_HAND
 	info_label.text = "Товар обновляется каждое утро."
 	for child in stock_grid.get_children():

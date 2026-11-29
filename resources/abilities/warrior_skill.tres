@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1_skill")
-name = "Снятие ослабления"
+name = ""
 cost = 3

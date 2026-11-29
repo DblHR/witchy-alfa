@@ -6,4 +6,4 @@
 script = ExtResource("1")
 id = "witch_note_empty"
 title = "Пустой раздел"
-body = "пока здесь пусто"
+body = "Пока здесь пусто"

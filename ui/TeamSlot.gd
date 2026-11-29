@@ -41,7 +41,8 @@ var _class_icon: TextureRect
 var _class_label: Label
 
 static func class_icon_path(unit_class: String) -> String:
-	return CLASS_ICON_DIR + String(CLASS_ICON_FILES.get(unit_class, unit_class)) + ".png"
+	var key := unit_class.to_lower()   ## в данных классы с большой буквы
+	return CLASS_ICON_DIR + String(CLASS_ICON_FILES.get(key, key)) + ".png"
 
 func set_character(id: String, display_name: String, tex: Texture2D) -> void:
 	character_id = id

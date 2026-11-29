@@ -5,13 +5,13 @@
 
 [sub_resource type="Resource" id="DialogueLine_1"]
 script = ExtResource("2_line")
-speaker_name = "Ведьмочка"
-text = "Тестовая реплика для проверки VN-оверлея, Господин."
+speaker_name = ""
+text = ""
 
 [sub_resource type="Resource" id="DialogueLine_2"]
 script = ExtResource("2_line")
-speaker_name = "Рассказчик"
-text = "Если это видно и по клику листается дальше, база уже работает."
+speaker_name = ""
+text = ""
 
 [resource]
 script = ExtResource("1_seq")

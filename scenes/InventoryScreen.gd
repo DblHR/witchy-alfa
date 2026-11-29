@@ -15,7 +15,7 @@ enum Section {
 const SECTION_TITLES := {
 	Section.ITEMS: "Все предметы",
 	Section.RECIPES: "Рецепты алхимии",
-	Section.LORE: "Лорные записи ведьмочки",
+	Section.LORE: "Записи ведьмочки",
 	Section.CHARACTERS: "Открытые персонажи",
 	Section.GALLERY: "Галерея",
 }
@@ -103,9 +103,9 @@ func _save_button_connections() -> void:
 	characters_button.pressed.connect(func() -> void: _select_section(Section.CHARACTERS))
 	gallery_button.pressed.connect(func() -> void: _select_section(Section.GALLERY))
 	gallery_button.tooltip_text = "Галерея"
-	general_button.tooltip_text = "Все предметы на одной вкладке"
-	alchemy_button.tooltip_text = "Список рецептов для алхимии"
-	lore_button.tooltip_text = "Лорные записи"
+	general_button.tooltip_text = "Все предметы"
+	alchemy_button.tooltip_text = "Список рецептов"
+	lore_button.tooltip_text = "Записки Ведьмочки"
 	characters_button.tooltip_text = "Персонажи"
 	back_button.tooltip_text = "Назад в хаб"
 
@@ -225,7 +225,7 @@ func _refresh_header() -> void:
 	_xp_text.text = "опыт %d / %d" % [int(DungRun.xp), need]
 	var every := CardBalance.UPGRADE_EVERY_LEVELS
 	var next_point := (lvl / every + 1) * every
-	_upgrade_hint.text = "Следующее очко улучшения карт — на %d уровне" % next_point
+	_upgrade_hint.text = "Следующее улучшение карт — на %d уровне" % next_point
 
 func _refresh_current_section() -> void:
 	_select_section(current_section, false)
@@ -703,7 +703,7 @@ func _show_npc_detail(npc_id: String) -> void:
 		if def != null:
 			_trust_text.text += "\n[b]Следующая награда[/b] — на %d уровне: карта «%s»" % [NpcTrust.MAX_LEVEL, def.title]
 	var desc := LoreData.character_description(npc_id)
-	_char_desc_text = desc if desc != "" else "%s. Доверие растёт, когда вы тратите у неё золото, выполняете её поручения и проводите с ней время (сердечко рядом с ней)." % who
+	_char_desc_text = desc if desc != "" else "%s. Доверие растёт, когда вы тратите у неё золото, выполняете её поручения и проводите с ней время." % who
 	var facts := LoreData.character_facts(npc_id)
 	_char_notes_text = "Пока ничего не известно." if facts.is_empty() else "•  " + "\n•  ".join(facts)
 	_show_char_tab(1 if _notes_tab.button_pressed else 0)
@@ -839,7 +839,7 @@ func _get_character_avatar(data: CharacterData) -> Texture2D:
 	return data.battle_texture
 
 func _build_default_character_description(data: CharacterData) -> String:
-	return "%s — %s. Базовое описание пока не заполнено, но раздел уже готов для ручной доработки через ресурсы персонажей." % [_char_name(data), data.unit_class]
+	return "%s — %s. Базовое описание пока не заполнено." % [_char_name(data), data.unit_class]
 
 func _get_ability_name(ability: Ability, fallback_name: String) -> String:
 	if ability != null and ability.name.strip_edges() != "":
@@ -1175,7 +1175,7 @@ func _build_admin_ui() -> void:
 	_admin_hero.add_theme_font_size_override("font_size", 18)
 	for c in CharDB.characters:
 		var cd := c as CharacterData
-		if cd == null or cd.unit_class == "рядовой враг" or cd.card_pool.is_empty():
+		if cd == null or cd.unit_class.to_lower() == "рядовой враг" or cd.card_pool.is_empty():
 			continue
 		_admin_hero.add_item(_char_name(cd))
 		_admin_hero.set_item_metadata(_admin_hero.item_count - 1, cd.id)
