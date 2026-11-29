@@ -29,7 +29,7 @@ const HEART_TINT_BRIGHT := Color(1.0, 0.72, 0.9, 1.0)
 @onready var load_button: TextureButton = %LoadButton
 @onready var options_button: TextureButton = %OptionsButton
 @onready var quit_button: TextureButton = %QuitButton
-## Музыка вкл/выкл (значок справа сверху, на всех экранах меню — и на заставке, и поверх окон): нажата — музыки нет. Картинки — texture_normal (есть)
+## Музыка вкл/выкл (значок справа снизу, на всех экранах меню — и на заставке, и поверх окон): нажата — музыки нет. Картинки — texture_normal (есть)
 ## и texture_pressed (нет) в MainMenu.tscn. Та же галочка «Музыка», что в настройках.
 @onready var music_button: TextureButton = %MusicButton
 @onready var witch: Node2D = $Witch
@@ -80,6 +80,7 @@ func _ready() -> void:
 	_setup_slot_menu()
 	_setup_settings()
 	_setup_music_button()
+	_show_attention_once()
 	set_process(true)
 	_start_pre_menu_sequence()
 
@@ -272,6 +273,14 @@ func _setup_menu_buttons() -> void:
 	menu_layer.visible = false
 	menu_layer.modulate.a = 0.0
 
+
+## Первый запуск: предупреждение 18+ с переключателем «Режим для людей с боязнью женщин»
+## (scenes/ui/AttentionScreen.tscn) — поверх всего меню, один раз.
+func _show_attention_once() -> void:
+	if not AttentionScreen.needed():
+		return
+	var scr := (load(AttentionScreen.SCENE) as PackedScene).instantiate()
+	add_child(scr)
 
 func _setup_music_button() -> void:
 	var m := get_node_or_null("/root/Music_")

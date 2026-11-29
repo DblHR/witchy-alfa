@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+WomenWarning_="*res://scripts/autoload/WomenWarning.gd"
 SceneRouter_="*uid://bom08qirjxei3"
 SimConfig="*uid://dst7bt8c7xscb"
 CharDB="*uid://cmdc3wqkrx0pl"

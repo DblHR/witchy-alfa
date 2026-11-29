@@ -6,11 +6,12 @@ class_name SettingsPanel
 ##    воин выбирается, только когда он уже есть в ростере;
 ##  - частота реплик в бою и между комнатами (GameSettings, общая для всех сохранений);
 ##  - громкость: общая и музыки, у каждой галочка «звук есть» (Music_ / MusicPlayer, хранится в GameSettings);
+##  - «Режим для людей с боязнью женщин» (WomenWarning_);
 ##  - экран: окно / полный экран (ещё F11 или Alt+Enter) и размер окна (тоже GameSettings).
 
 signal back_requested
 
-const PANEL_SIZE := Vector2(600, 800)
+const PANEL_SIZE := Vector2(600, 860)
 const VOLUME_STEP := 5
 const SELECTED_COLOR := Color(1.0, 0.62, 0.86)
 const HERO_LABELS := {"witch": "Ведьмочка", "warrior": "Воин"}
@@ -25,6 +26,7 @@ var _size_label: Label
 var _volume_sliders: Dictionary = {}   ## "master" / "music" -> HSlider
 var _volume_labels: Dictionary = {}
 var _volume_checks: Dictionary = {}    ## "master" / "music" -> Button-галочка
+var _women_check: Button               ## «Режим для людей с боязнью женщин» (WomenWarning_)
 var _size_prev: Button
 var _size_next: Button
 
@@ -124,6 +126,24 @@ func _build() -> void:
 		_volume_sliders[key] = vs
 		_volume_labels[key] = vl
 
+	var wrow := HBoxContainer.new()
+	wrow.add_theme_constant_override("separation", 14)
+	box.add_child(wrow)
+	_women_check = Button.new()
+	GameUi.style_checkbox(_women_check)
+	_women_check.toggled.connect(func(on: bool) -> void:
+		var ww := get_node_or_null("/root/WomenWarning_")
+		if ww != null:
+			ww.call("set_on", on)
+	)
+	wrow.add_child(_women_check)
+	var wl := Label.new()
+	wl.text = "Режим для людей с боязнью женщин"
+	wl.custom_minimum_size = Vector2(0, 40)
+	wl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	GameUi.style_text(wl, 24)
+	wrow.add_child(wl)
+
 	box.add_child(GameUi.separator())
 	var screen_row := HBoxContainer.new()
 	screen_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -193,6 +213,10 @@ func refresh() -> void:
 	_banter_slider.set_value_no_signal(GameSettings.banter_percent())
 	_refresh_banter_caption()
 	_refresh_volume()
+	var ww := get_node_or_null("/root/WomenWarning_")
+	var w_on := ww != null and bool(ww.call("is_on"))
+	_women_check.set_pressed_no_signal(w_on)
+	_women_check.text = "✓" if w_on else ""
 	_refresh_screen()
 
 func _music() -> Node:

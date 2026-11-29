@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/AttentionScreen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/menu/attention.png" id="2_bg"]
+
+[node name="AttentionScreen" type="CanvasLayer"]
+layer = 100
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="TextureRect" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="ModeRow" type="HBoxContainer" parent="Root"]
+layout_mode = 0
+offset_left = 460.0
+offset_top = 985.0
+offset_right = 1460.0
+offset_bottom = 1045.0
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="ModeCheck" type="Button" parent="Root/ModeRow"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+toggle_mode = true
+
+[node name="ModeLabel" type="Label" parent="Root/ModeRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "Режим для людей с боязнью женщин"
+vertical_alignment = 1
+
+[node name="NextButton" type="Button" parent="Root"]
+layout_mode = 0
+offset_left = 1600.0
+offset_top = 960.0
+offset_right = 1860.0
+offset_bottom = 1040.0
+text = "Далее"

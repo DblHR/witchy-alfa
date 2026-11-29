@@ -1,0 +1,36 @@
+{
+  "_readme": [
+    "«Режим для людей с боязнью женщин» (scripts/autoload/WomenWarning.gd): все картинки женщин заменяются на",
+    "warning — картинку того же размера, на которой посередине снизу стоит надпись (вписана по высоте).",
+    "Спрайт остаётся тем же узлом: двигается, сжимается, переворачивается как раньше.",
+    "include — какие картинки менять: начало пути (папка или имя файла без конца);",
+    "exclude — кусочки пути, которые НЕ трогать (фоны, предметы, растения).",
+    "Включается в окне предупреждения при первом запуске и в настройках."
+  ],
+  "warning": "res://assets/ui/general/warning_woman.png",
+  "include": [
+    "res://assets/characters/witch/",
+    "res://assets/characters/aki/",
+    "res://assets/characters/luisa/",
+    "res://assets/characters/fufu/",
+    "res://assets/npc/rikka/",
+    "res://assets/npc/sessilia/",
+    "res://assets/npc/noctris/",
+    "res://assets/ui/menu/mainmenu_witch",
+    "res://assets/ui/buttons/love/fufuButton",
+    "res://assets/alchemy/daytime/alchemy_witch",
+    "res://assets/alchemy/nighttime/alchemy_witch",
+    "res://assets/farm/background/daytime/witch",
+    "res://assets/farm/background/nighttime/witch",
+    "res://assets/cards/general/noctris_heal",
+    "res://assets/story/"
+  ],
+  "exclude": [
+    "/love/background",
+    "interactivebcg",
+    "mask_part",
+    "igor_the_plant",
+    "bingus",
+    "stool"
+  ]
+}
