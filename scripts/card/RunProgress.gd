@@ -3,6 +3,10 @@ class_name RunProgress
 ## Полоса прогресса забега: кружки комнат, босс — красный квадрат.
 ## Закрашены комнаты до `current` (не включая), у `current` золотая рамка.
 ## Используется и постоянно сверху экрана, и в окне выбора пути.
+## Комнат больше MAX_DOTS (бесконечный забег) — видны только MAX_DOTS кружков текущего десятка,
+## а номер комнаты считает счётчик (room_label в CardBattle).
+
+const MAX_DOTS := 10
 
 func setup(total: int, current: int) -> void:
 	for c in get_children():
@@ -10,7 +14,10 @@ func setup(total: int, current: int) -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	add_theme_constant_override("separation", 12)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in range(total):
+	var first := 0
+	if total > MAX_DOTS:
+		first = clampi(floori(float(current) / MAX_DOTS) * MAX_DOTS, 0, total - MAX_DOTS)
+	for i in range(first, mini(total, first + MAX_DOTS)):
 		var dot := Panel.new()
 		dot.custom_minimum_size = Vector2(26, 26)
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE

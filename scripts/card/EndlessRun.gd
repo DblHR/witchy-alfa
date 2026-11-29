@@ -52,8 +52,10 @@ static func is_elite_room(room_no: int) -> bool:
 	var every := int(num("elite_every", 5))
 	return every > 0 and room_no % every == 0 and not is_boss_room(room_no)
 
-static func is_safe_room(room_no: int) -> bool:
-	return bool(cfg().get("safe_before_boss", true)) and is_boss_room(room_no + 1) and room_no > int(num("nurse_room", 4))
+## Медсестра Ноктрис — в комнате перед элитой и перед боссом.
+static func is_nurse_room(room_no: int) -> bool:
+	return bool(cfg().get("nurse_before_elite", true)) and is_elite_room(room_no + 1) \
+		or bool(cfg().get("nurse_before_boss", true)) and is_boss_room(room_no + 1)
 
 ## Во сколько раз враги сильнее обычного в комнате room_no (HP и сила ходов).
 static func power_mult(room_no: int) -> float:

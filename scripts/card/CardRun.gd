@@ -231,7 +231,12 @@ func prepare_choices() -> void:
 		if not fixed.is_empty():
 			pending_choices.append(fixed)
 			return
-		_refill_room_deck()
+		# Остальные комнаты — только бои: выбор из 2-3 разных составов врагов.
+		for _k in range(rng.randi_range(2, 3)):
+			var b := _battle_room(next_i, rooms.size())
+			b["deck_card"] = ""
+			pending_choices.append(b)
+		return
 	if next_i >= rooms.size():
 		return
 	var n := rooms.size()
@@ -286,8 +291,8 @@ func prepare_choices() -> void:
 		pending_choices.append(_battle_room(next_i, n))
 	_add_extra_nurse()
 
-## Бесконечный забег: обязательная комната без выбора (первые бои, медсестра, элита, босс,
-## лавка или медсестра перед боссом). {} — обычный выбор из колоды.
+## Бесконечный забег: обязательная комната без выбора — первые бои, элита, босс и медсестра
+## перед элитой и перед боссом. {} — выбор между боями.
 func _endless_fixed_room(room_no: int) -> Dictionary:
 	var i := room_no - 1
 	if EndlessRun.is_boss_room(room_no):
@@ -296,31 +301,9 @@ func _endless_fixed_room(room_no: int) -> Dictionary:
 		return _elite_room()
 	if room_no <= int(EndlessRun.num("first_battles", 3)):
 		return _battle_room(i, rooms.size())
-	if room_no == int(EndlessRun.num("nurse_room", 4)):
+	if EndlessRun.is_nurse_room(room_no):
 		return _event_room("noctris")
-	if EndlessRun.is_safe_room(room_no):
-		var safe: Array[String] = []
-		var events := unlocked_events()
-		for id in ["shop", "noctris"]:
-			if events.has(id):
-				safe.append(id)
-		if not safe.is_empty():
-			return _event_room(safe[rng.randi_range(0, safe.size() - 1)])
 	return {}
-
-## Бесконечный забег: колода комнат кончается — собирается заново (без элит).
-func _refill_room_deck() -> void:
-	if room_deck.size() >= 3:
-		return
-	var events := unlocked_events()
-	for kind in ROOM_DECK:
-		if kind == "elite":
-			continue
-		var event_id := "statue" if String(kind).begins_with("statue") else String(kind)
-		if EVENT_WEIGHTS.has(event_id) and not events.has(event_id):
-			continue
-		for _k in range(int(ROOM_DECK[kind])):
-			room_deck.append(String(kind))
 
 ## Карта Ноктрис: к выбору добавляется комната медсестры (сверх колоды комнат; из колоды не берётся).
 ## Не перед боссом — тогда ждёт следующего выбора.

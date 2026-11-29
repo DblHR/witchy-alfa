@@ -219,21 +219,6 @@ texture_normal = ExtResource("9_quit")
 ignore_texture_size = true
 stretch_mode = 0
 
-[node name="MusicButton" type="TextureButton" parent="MenuLayer" unique_id=1730800020]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 1786.0
-offset_top = 24.0
-offset_right = 1896.0
-offset_bottom = 134.0
-pivot_offset = Vector2(55, 55)
-tooltip_text = "Музыка"
-toggle_mode = true
-texture_normal = ExtResource("13_music_on")
-texture_pressed = ExtResource("14_music_off")
-ignore_texture_size = true
-stretch_mode = 5
-
 [node name="PreLayer" type="Control" parent="." unique_id=2114240881]
 layout_mode = 1
 anchors_preset = 15
@@ -301,6 +286,22 @@ pivot_offset = Vector2(190.5, 48)
 texture_normal = ExtResource("5_click")
 ignore_texture_size = true
 stretch_mode = 0
+
+[node name="MusicButton" type="TextureButton" parent="." unique_id=1730800020]
+unique_name_in_owner = true
+z_index = 30
+layout_mode = 0
+offset_left = 1786.0
+offset_top = 24.0
+offset_right = 1896.0
+offset_bottom = 134.0
+pivot_offset = Vector2(55, 55)
+tooltip_text = "Музыка"
+toggle_mode = true
+texture_normal = ExtResource("13_music_on")
+texture_pressed = ExtResource("14_music_off")
+ignore_texture_size = true
+stretch_mode = 5
 
 [node name="FxLayer" type="CanvasLayer" parent="." unique_id=719960245]
 layer = 10
