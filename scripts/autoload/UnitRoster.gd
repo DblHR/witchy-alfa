@@ -23,20 +23,43 @@ func get_copies(unit_id: String) -> int:
 ## Новая копия героини. Возвращает id карты, получившей дубль ("" — у всех карт дубль уже есть).
 func add_copy(unit_id: String) -> String:
 	copies[unit_id] = get_copies(unit_id) + 1
-	var got := ""
-	var data: CharacterData = CharDB.get_by_id(unit_id) if CharDB != null else null
-	if data != null:
-		var have: Array = card_dupes.get(unit_id, [])
-		var pool: Array[String] = []
-		for d in CardLibrary.owned_defs(data):
-			if not have.has(d.id):
-				pool.append(d.id)
-		if not pool.is_empty():
-			got = pool[randi() % pool.size()]
-			have.append(got)
-			card_dupes[unit_id] = have
+	var got := add_card_dupe(unit_id)
 	changed.emit()
 	return got
+
+## Дубль случайной карты персонажа, у которой его ещё нет. "" — у всех карт дубль уже есть.
+func add_card_dupe(unit_id: String) -> String:
+	var data: CharacterData = CharDB.get_by_id(unit_id) if CharDB != null else null
+	if data == null:
+		return ""
+	var have: Array = card_dupes.get(unit_id, [])
+	var pool: Array[String] = []
+	for d in CardLibrary.owned_defs(data):
+		if not have.has(d.id):
+			pool.append(d.id)
+	if pool.is_empty():
+		return ""
+	var got := pool[randi() % pool.size()]
+	have.append(got)
+	card_dupes[unit_id] = have
+	changed.emit()
+	return got
+
+## ВРЕМЕННО: при поимке любой героини (новой или копии) главный герой — Ведьмочка или Воин,
+## случайно из тех, кто есть, — получает дубль случайной карты. {"unit": id, "card": id карты}; {} — дублей не осталось.
+const HERO_DUPE_UNITS: Array[String] = ["witch", "warrior"]
+
+func add_random_hero_dupe() -> Dictionary:
+	var heroes: Array[String] = []
+	for id in HERO_DUPE_UNITS:
+		if has_unit(id):
+			heroes.append(id)
+	heroes.shuffle()
+	for id in heroes:
+		var card := add_card_dupe(id)
+		if card != "":
+			return {"unit": id, "card": card}
+	return {}
 
 func has_dupe(unit_id: String, card_id: String) -> bool:
 	return (card_dupes.get(unit_id, []) as Array).has(card_id)

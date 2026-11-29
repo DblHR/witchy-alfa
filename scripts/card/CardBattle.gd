@@ -209,7 +209,9 @@ func _ready() -> void:
 	_combat.healed.connect(_on_unit_healed)
 	_combat.shielded.connect(_on_unit_shielded)
 
-	_run = CardRun.new()
+	# Бесконечный забег (EndlessRun) — если его выбрали на подготовке.
+	_run = CardRun.new(-1, EndlessRun.requested and not CardTutorial.requested)
+	EndlessRun.requested = false
 	if CardTutorial.requested:
 		CardTutorial.requested = false
 		_tutorial = CardTutorial.new()
@@ -337,7 +339,7 @@ func _spawn_enemies(room: Dictionary) -> void:
 		if def == null:
 			push_warning("CardBattle: враг не найден в EnemyDefs: %s" % id)
 			continue
-		right_team.append(def.make_unit(_run.floor_no, _run.rng, CardTutorial.ENEMY_HP if _tutorial != null else 0))
+		right_team.append(def.make_unit(_run.floor_no, _run.rng, CardTutorial.ENEMY_HP if _tutorial != null else 0, _run.power_mult(_room_index)))
 		if right_team.size() >= ENEMY_SLOTS:
 			break
 
@@ -1384,8 +1386,8 @@ func _check_end() -> bool:
 	if String(_run.room(_room_index).get("kind", "")) == "quest":
 		_finish_quest_room(_run.room(_room_index))
 
-	# Комната зачищена, но это не босс — награда, выбор пути, дальше.
-	if left_alive and String(_run.room(_room_index).get("kind", "")) != "boss":
+	# Комната зачищена, но это не босс — награда, выбор пути, дальше. В бесконечном забеге и после босса.
+	if left_alive and (_run.endless or String(_run.room(_room_index).get("kind", "")) != "boss"):
 		_busy = true
 		_on_room_cleared()
 		return true
@@ -1591,6 +1593,8 @@ func _finish_run(victory: bool, is_draw: bool) -> void:
 	if not victory and not is_draw and _tutorial == null:
 		AdminAccess.note_loss(int(_run.xp_gained))
 	var summary := _apply_run_progress()
+	if _run.endless and _tutorial == null:
+		summary.insert(0, _endless_record_line())
 	# В хабе после забега могут сыграть сцены типа "after_run" (например, утро с Фуфу на 10 доверия).
 	if StoryState_ != null and _tutorial == null:
 		StoryState_.set_flag(AFTER_RUN_FLAG)
@@ -1603,6 +1607,13 @@ func _finish_run(victory: bool, is_draw: bool) -> void:
 	xp_bar.position = Vector2((1920.0 - CardXpBar.PANEL_SIZE.x) * 0.5, 36)
 	end_overlay.add_child(xp_bar)
 	xp_bar.play(level_before, xp_before, _run.xp_gained, _run.floor_no)
+
+## Бесконечный забег закончился: записать рекорд (EndlessRun.submit) — строка для итога.
+func _endless_record_line() -> String:
+	var rec := EndlessRun.make_record(_room_index + 1)
+	if EndlessRun.submit(rec):
+		return "Новый рекорд бесконечного забега: комната %d!" % (_room_index + 1)
+	return "Бесконечный забег: комната %d. Рекорд — %s" % [_room_index + 1, EndlessRun.record_text(DungRun.endless_best)]
 
 ## Конец забега (победа или поражение): опыт отряду и доверие героиням из отряда.
 ## Возвращает строки итога для экрана конца.
@@ -1681,6 +1692,8 @@ func _show_run_summary(lines: PackedStringArray) -> void:
 		end_overlay.add_child(_stats_toggle)
 	var label := _stats_panel.find_child("RunSummary", true, false) as RichTextLabel
 	var rooms := "Комнат пройдено: %d / %d" % [_room_index + (1 if _end_victory else 0), _run.total_rooms()]
+	if _run.endless:
+		rooms = "Бесконечный забег: комната %d" % (_room_index + 1)
 	label.text = _stats.to_bbcode(_relics, lines, DungRun.gold, rooms)
 	# Сначала — только картинка победы/поражения; статистика по кнопке рядом с «КОНЧИТЬ».
 	_set_stats_hidden(true)
@@ -1828,7 +1841,7 @@ func enemy_summon(ids: Array, hp: int, near: Unit) -> Array[Unit]:
 		var idx := _free_enemy_slot(near)
 		if idx < 0:
 			break
-		var u := def.make_unit(_run.floor_no, _run.rng, hp)
+		var u := def.make_unit(_run.floor_no, _run.rng, hp, _run.power_mult(_room_index))
 		var slot := _right_world_slots[idx]
 		if idx < right_team.size():
 			var old := right_team[idx]
@@ -2029,6 +2042,17 @@ func _capture(u: Unit, char_id: String, hero_name: String) -> void:
 		_float_for(u, "Поймана: %s!" % hero_name, Color(1.0, 0.6, 0.85), 34)
 		banter("capture", {"target": char_id, "enemy": u.data.id, "enemy_name": hero_name})
 		_captured_lines.append("Поймана: %s — теперь в отряде!" % hero_name)
+	_give_hero_dupe()
+
+## ВРЕМЕННО: за любую пойманную героиню Ведьмочка или Воин получает дубль случайной карты
+## (UnitRoster.add_random_hero_dupe).
+func _give_hero_dupe() -> void:
+	var got := UnitRoster_.add_random_hero_dupe()
+	if got.is_empty():
+		return
+	var card_def := CardLibrary.def_by_id(String(got["card"]))
+	if card_def != null:
+		_captured_lines.append("%s: дубль карты «%s»" % [StoryDialogueDB_.get_character_name(String(got["unit"])), card_def.title])
 
 # --- Вопрос при поимке -------------------------------------------------------
 ## data/capture/questions.json: героиня задаёт один случайный вопрос, ответы перемешаны.

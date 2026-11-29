@@ -78,8 +78,8 @@ func char_data() -> CharacterData:
 	return d
 
 ## Своя копия данных у каждой Фуфу в бою — маску снимаем только с неё.
-func make_unit(floor_no: int, rng: RandomNumberGenerator, hp_override: int = 0) -> Unit:
-	var u := super.make_unit(floor_no, rng, hp_override)
+func make_unit(floor_no: int, rng: RandomNumberGenerator, hp_override: int = 0, power_mult: float = 1.0) -> Unit:
+	var u := super.make_unit(floor_no, rng, hp_override, power_mult)
 	u.data = u.data.duplicate() as CharacterData
 	var gap := underlevel_gap()
 	if gap > 0 and hp_override <= 0:

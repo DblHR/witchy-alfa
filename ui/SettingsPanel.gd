@@ -5,7 +5,7 @@ class_name SettingsPanel
 ##  - главный герой для диалогов и катсцен (StoryState_.main_hero, хранится в сохранении);
 ##    воин выбирается, только когда он уже есть в ростере;
 ##  - частота реплик в бою и между комнатами (GameSettings, общая для всех сохранений);
-##  - громкость: общая и музыки (Music_ / MusicPlayer, хранится в GameSettings);
+##  - громкость: общая и музыки, у каждой галочка «звук есть» (Music_ / MusicPlayer, хранится в GameSettings);
 ##  - экран: окно / полный экран (ещё F11 или Alt+Enter) и размер окна (тоже GameSettings).
 
 signal back_requested
@@ -24,6 +24,7 @@ var _screen_buttons: Dictionary = {}   ## false -> «Окно», true -> «По�
 var _size_label: Label
 var _volume_sliders: Dictionary = {}   ## "master" / "music" -> HSlider
 var _volume_labels: Dictionary = {}
+var _volume_checks: Dictionary = {}    ## "master" / "music" -> Button-галочка
 var _size_prev: Button
 var _size_next: Button
 
@@ -98,10 +99,15 @@ func _build() -> void:
 	box.add_child(GameUi.separator())
 	for key in ["master", "music"]:
 		var vrow := HBoxContainer.new()
-		vrow.add_theme_constant_override("separation", 16)
+		vrow.add_theme_constant_override("separation", 14)
 		box.add_child(vrow)
+		var vc := Button.new()
+		GameUi.style_checkbox(vc)
+		vc.toggled.connect(_on_volume_toggled.bind(key))
+		vrow.add_child(vc)
+		_volume_checks[key] = vc
 		var vl := Label.new()
-		vl.custom_minimum_size = Vector2(300, 40)
+		vl.custom_minimum_size = Vector2(290, 40)
 		vl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		GameUi.style_text(vl, 24)
 		vrow.add_child(vl)
@@ -198,9 +204,23 @@ func _refresh_volume() -> void:
 		var pct := 0
 		if m != null:
 			pct = int(m.call("master_volume" if key == "master" else "music_volume"))
+		var on := m != null and bool(m.call("master_on" if key == "master" else "music_on"))
+		var check: Button = _volume_checks[key]
+		check.set_pressed_no_signal(on)
+		check.text = "✓" if on else ""
 		(_volume_sliders[key] as HSlider).set_value_no_signal(pct)
 		(_volume_labels[key] as Label).text = "%s: %d%%" % ["Общая громкость" if key == "master" else "Музыка", pct]
+		(_volume_labels[key] as Label).modulate.a = 1.0 if on else 0.45
+		(_volume_sliders[key] as HSlider).modulate.a = 1.0 if on else 0.45
 		(_volume_sliders[key] as HSlider).editable = m != null
+
+## Галочка снята — звука нет (громкость ползунка остаётся), поставлена — снова есть.
+func _on_volume_toggled(on: bool, key: String) -> void:
+	var m := _music()
+	if m == null:
+		return
+	m.call("set_master_on" if key == "master" else "set_music_on", on)
+	_refresh_volume()
 
 func _on_volume_changed(v: float, key: String) -> void:
 	var m := _music()

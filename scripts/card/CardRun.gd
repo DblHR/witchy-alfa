@@ -75,12 +75,16 @@ var extra_nurse_next := false
 var white_charges: int = 0   ## лечение после победы
 var black_charges: int = 0   ## +урон картам в бою
 
-func _init(run_seed: int = -1) -> void:
+## Бесконечный забег (EndlessRun, data/battle/endless.json): комнаты добавляются по ходу, босс — не последняя комната.
+var endless := false
+
+func _init(run_seed: int = -1, endless_mode: bool = false) -> void:
 	if run_seed < 0:
 		rng.randomize()
 	else:
 		rng.seed = run_seed
-	var total := rng.randi_range(MIN_ROOMS, MAX_ROOMS)
+	endless = endless_mode
+	var total := 1 if endless else rng.randi_range(MIN_ROOMS, MAX_ROOMS)
 	rooms.clear()
 	for i in range(total):
 		rooms.append({})
@@ -92,11 +96,23 @@ func _init(run_seed: int = -1) -> void:
 		var event_id := "statue" if String(kind).begins_with("statue") else String(kind)
 		if EVENT_WEIGHTS.has(event_id) and not events.has(event_id):
 			continue
+		if endless and kind == "elite":
+			continue   ## в бесконечном забеге элита — каждая N-я комната, не из колоды
 		for _k in range(int(ROOM_DECK[kind])):
 			room_deck.append(String(kind))
 
+## Сколько комнат в забеге. В бесконечном — до ближайшего босса включительно (для полоски «N / M»).
 func total_rooms() -> int:
+	if endless:
+		var every := maxi(1, int(EndlessRun.num("boss_every", 10)))
+		return (floori(float(index) / float(every)) + 1) * every
 	return rooms.size()
+
+## Во сколько раз враги комнаты i сильнее обычного (только в бесконечном забеге).
+func power_mult(i: int = -1) -> float:
+	if not endless:
+		return 1.0
+	return EndlessRun.power_mult((index if i < 0 else i) + 1)
 
 func room(i: int = -1) -> Dictionary:
 	var k := index if i < 0 else i
@@ -105,6 +121,8 @@ func room(i: int = -1) -> Dictionary:
 	return rooms[k]
 
 func is_last(i: int = -1) -> bool:
+	if endless:
+		return false
 	var k := index if i < 0 else i
 	return k >= rooms.size() - 1
 
@@ -113,6 +131,11 @@ func make_room(i: int) -> Dictionary:
 	var n := rooms.size()
 	if i == 0:
 		return _battle_room(0, n)
+	if endless:
+		while rooms.size() <= i:
+			rooms.append({})
+		var fixed := _endless_fixed_room(i + 1)
+		return fixed if not fixed.is_empty() else _battle_room(i, n)
 	if i == n - 1:
 		return {"kind": "boss", "event": "", "boss": true, "enemies": [EnemyDefs.FLOOR1_BOSS], "used": false}
 	var events := unlocked_events()
@@ -201,14 +224,22 @@ func _event_room(event_id: String) -> Dictionary:
 func prepare_choices() -> void:
 	pending_choices.clear()
 	var next_i := index + 1
+	if endless:
+		while rooms.size() <= next_i:
+			rooms.append({})
+		var fixed := _endless_fixed_room(next_i + 1)
+		if not fixed.is_empty():
+			pending_choices.append(fixed)
+			return
+		_refill_room_deck()
 	if next_i >= rooms.size():
 		return
 	var n := rooms.size()
-	if next_i >= n - 2:
+	if not endless and next_i >= n - 2:
 		pending_choices.append(make_room(next_i))
 		_add_extra_nurse()
 		return
-	if not quest_placed and quest_due() and (next_i >= QUEST_FORCE_ROOM or rng.randf() < QUEST_ROOM_CHANCE):
+	if not endless and not quest_placed and quest_due() and (next_i >= QUEST_FORCE_ROOM or rng.randf() < QUEST_ROOM_CHANCE):
 		quest_placed = true
 		pending_choices.append(quest_room())
 		return
@@ -255,10 +286,46 @@ func prepare_choices() -> void:
 		pending_choices.append(_battle_room(next_i, n))
 	_add_extra_nurse()
 
+## Бесконечный забег: обязательная комната без выбора (первые бои, медсестра, элита, босс,
+## лавка или медсестра перед боссом). {} — обычный выбор из колоды.
+func _endless_fixed_room(room_no: int) -> Dictionary:
+	var i := room_no - 1
+	if EndlessRun.is_boss_room(room_no):
+		return {"kind": "boss", "event": "", "boss": true, "enemies": [EnemyDefs.FLOOR1_BOSS], "used": false}
+	if EndlessRun.is_elite_room(room_no):
+		return _elite_room()
+	if room_no <= int(EndlessRun.num("first_battles", 3)):
+		return _battle_room(i, rooms.size())
+	if room_no == int(EndlessRun.num("nurse_room", 4)):
+		return _event_room("noctris")
+	if EndlessRun.is_safe_room(room_no):
+		var safe: Array[String] = []
+		var events := unlocked_events()
+		for id in ["shop", "noctris"]:
+			if events.has(id):
+				safe.append(id)
+		if not safe.is_empty():
+			return _event_room(safe[rng.randi_range(0, safe.size() - 1)])
+	return {}
+
+## Бесконечный забег: колода комнат кончается — собирается заново (без элит).
+func _refill_room_deck() -> void:
+	if room_deck.size() >= 3:
+		return
+	var events := unlocked_events()
+	for kind in ROOM_DECK:
+		if kind == "elite":
+			continue
+		var event_id := "statue" if String(kind).begins_with("statue") else String(kind)
+		if EVENT_WEIGHTS.has(event_id) and not events.has(event_id):
+			continue
+		for _k in range(int(ROOM_DECK[kind])):
+			room_deck.append(String(kind))
+
 ## Карта Ноктрис: к выбору добавляется комната медсестры (сверх колоды комнат; из колоды не берётся).
 ## Не перед боссом — тогда ждёт следующего выбора.
 func _add_extra_nurse() -> void:
-	if not extra_nurse_next or index + 1 >= rooms.size() - 1:
+	if not extra_nurse_next or (not endless and index + 1 >= rooms.size() - 1):
 		return
 	extra_nurse_next = false
 	var room := _event_room("noctris")

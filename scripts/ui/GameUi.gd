@@ -53,6 +53,43 @@ static func style_toggle(b: Button, font_px: int = 26) -> void:
 	b.add_theme_stylebox_override("pressed", ShopUi._box(SELECTED_COLOR))
 	b.add_theme_stylebox_override("hover_pressed", ShopUi._box(SELECTED_COLOR.lightened(0.1)))
 
+## Галочка: квадратная кнопка-переключатель (вкл — розовая с ✓, выкл — пустая рамка).
+## Текст ✓ ставится сам при переключении.
+static func style_checkbox(b: Button, side: float = 40.0) -> void:
+	b.toggle_mode = true
+	b.custom_minimum_size = Vector2(side, side)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.focus_mode = Control.FOCUS_ALL
+	var off := StyleBoxFlat.new()
+	off.bg_color = Color(1, 1, 1, 0.6)
+	off.set_corner_radius_all(8)
+	off.set_border_width_all(3)
+	off.border_color = ShopUi.PLUM
+	var off_hover := off.duplicate() as StyleBoxFlat
+	off_hover.border_color = SELECTED_COLOR
+	var on := StyleBoxFlat.new()
+	on.bg_color = SELECTED_COLOR
+	on.set_corner_radius_all(8)
+	on.set_border_width_all(3)
+	on.border_color = ShopUi.PLUM
+	var on_hover := on.duplicate() as StyleBoxFlat
+	on_hover.bg_color = SELECTED_COLOR.lightened(0.1)
+	b.add_theme_stylebox_override("normal", off)
+	b.add_theme_stylebox_override("hover", off_hover)
+	b.add_theme_stylebox_override("pressed", on)
+	b.add_theme_stylebox_override("hover_pressed", on_hover)
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.set_corner_radius_all(10)
+	focus.set_border_width_all(3)
+	focus.border_color = Color(1.0, 0.75, 0.9)
+	b.add_theme_stylebox_override("focus", focus)
+	b.add_theme_font_size_override("font_size", int(side * 0.6))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, Color.WHITE)
+	b.text = "✓" if b.button_pressed else ""
+	b.toggled.connect(func(on_now: bool) -> void: b.text = "✓" if on_now else "")
+
 static func style_slider(s: HSlider) -> void:
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(ShopUi.PLUM, 0.35)

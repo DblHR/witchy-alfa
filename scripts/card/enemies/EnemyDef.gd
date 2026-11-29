@@ -55,13 +55,13 @@ func char_data() -> CharacterData:
 	_data.card_passive = null
 	return _data
 
-## Новый враг для боя на этаже floor_no.
-func make_unit(floor_no: int, rng: RandomNumberGenerator, hp_override: int = 0) -> Unit:
+## Новый враг для боя на этаже floor_no. power_mult — доп. сила (бесконечный забег: HP и сила ходов).
+func make_unit(floor_no: int, rng: RandomNumberGenerator, hp_override: int = 0, power_mult: float = 1.0) -> Unit:
 	var u := Unit.new(char_data(), 1)
 	u.make_enemy(0, 0)
 	u.enemy_def = self
 	u.visual_scale = visual_scale
-	var mult := CardBalance.floor_mult(floor_no)
+	var mult := CardBalance.floor_mult(floor_no) * power_mult
 	u.ai = {"mult": mult, "pow": CardBalance.boss_power_mult if rank == "S" else 1.0, "floor": floor_no, "row": 0, "last": "", "cd": {}}
 	u.max_hp = hp_override if hp_override > 0 else roundi(float(rng.randi_range(hp_min, hp_max)) * mult * CardBalance.enemy_hp_mult)
 	u.hp = u.max_hp

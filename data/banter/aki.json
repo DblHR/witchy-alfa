@@ -11,7 +11,7 @@
       "id": "aki_battle_start_02",
       "speaker": "aki",
       "trigger": "battle_start",
-      "text": "Между лечением и калечением я пока не выбрала",
+      "text": "Между лечением и калечением я пока не выбрала.",
       "once_per_battle": true
     },
     {
@@ -61,7 +61,7 @@
       "id": "aki_card_cheer_slap",
       "speaker": "aki",
       "trigger": "card_played",
-      "text": ["Не ной, это лечебный шлепок!"],
+      "text": ["Лечебный шлепок!"],
       "conditions": {"card": "aki_cheer_slap"}
     },
     {
@@ -119,7 +119,7 @@
       "id": "aki_low_hp",
       "speaker": "aki",
       "trigger": "ally_low_hp",
-      "text": ["Доктор, вылечи себя сам... ой.", "Мне самой нужна медсестра!"]
+      "text": ["Доктор, вылечи себя сам...", "Мне самой нужна медсестра!"]
     },
     {
       "id": "aki_ally_down",

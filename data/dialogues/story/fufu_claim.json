@@ -38,6 +38,13 @@
           "text": "Да, получается, что так...",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
+		{
+          "speaker": "fufu",
+          "speaker_name": "",
+          "emotion": "nakedShy",
+          "text": "И что же вы будете делать с этой бедной поверженной слизью?",
+          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+        },
         {
           "speaker": "witch",
           "speaker_name": "",
@@ -133,7 +140,7 @@
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "",
-          "text": "Раздевайся.",
+          "text": "Иди сюда.",
           "characters": [{"id": "witch", "emotion": "horny"}, {"id": "fufu"}, {"id": "warrior"}]
         },
         {
@@ -147,7 +154,7 @@
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "",
-          "text": "Ты тоже.",
+          "text": "А ты раздевайся.",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
         {

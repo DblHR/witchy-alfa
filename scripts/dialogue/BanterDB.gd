@@ -115,10 +115,13 @@ static func pick_text(value) -> String:
 		return String(value[randi() % value.size()])
 	return String(value)
 
-## Подстановки в тексте: {actor} {target} {enemy} — имена участников события.
+## Подстановки в тексте: {actor} {target} {enemy} — имена участников события;
+## формы слов {для Ведьмочки|для Воина|для отряда} — как в диалогах (StoryDialogueDB.hero_forms).
 static func fill(text: String, ctx: Dictionary) -> String:
 	if not text.contains("{"):
 		return text
+	if text.contains("|") and StoryDialogueDB_ != null:
+		text = StoryDialogueDB_.hero_forms(text)
 	for key in ["actor", "target"]:
 		var tag := "{%s}" % key
 		if text.contains(tag):

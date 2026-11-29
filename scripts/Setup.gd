@@ -1243,6 +1243,26 @@ func _on_start_button_pressed() -> void:
 		return
 	_ensure_default_leader()
 	DungRun.party_level = int(party_level.value)
+	EndlessRun.requested = false
+	# 10-й уровень и все персонажи — сначала выбор: обычный забег или бесконечный (EndlessRun).
+	if EndlessRun.is_unlocked():
+		if get_node_or_null("RunModePopup") != null:
+			return
+		var popup := RunModePopup.new()
+		popup.name = "RunModePopup"
+		popup.z_index = 50
+		add_child(popup)
+		popup.chosen.connect(func(mode: String) -> void:
+			if mode == "":
+				return
+			EndlessRun.requested = mode == "endless"
+			_start_after_mode.call_deferred()
+		)
+		return
+	_start_after_mode()
+
+## Забег выбран — дальше как обычно (усталость, запуск).
+func _start_after_mode() -> void:
 	# Ночь после забега — усталость (DayCycle): 1 — «Может, лучше поспать?» (да — домой, нет — в бой
 	# с максимумом энергии 1); 2 — бормотание и в бой с максимумом энергии 0.
 	var fatigue := DayCycle.fatigue_for_next_run()

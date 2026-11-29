@@ -7,6 +7,13 @@ const FILE := "res://data/audio/music.json"
 const MUSIC_BUS := "Music"
 const MASTER_KEY := "volume_master"
 const MUSIC_KEY := "volume_music"
+## Галочки «звук есть» в настройках (и кнопка музыки в главном меню): выключено — тишина,
+## а громкость ползунка запоминается.
+const MASTER_ON_KEY := "sound_on"
+const MUSIC_ON_KEY := "music_on"
+
+## Громкость или галочки поменялись (настройки, кнопка в меню) — чтобы все кнопки показывали одно и то же.
+signal volume_changed
 ## Тише этого (дБ) — считаем, что трек выключен.
 const SILENT_DB := -60.0
 
@@ -130,9 +137,24 @@ func set_music_volume(pct: int) -> void:
 	GameSettings.set_value(MUSIC_KEY, clampi(pct, 0, 100))
 	apply_volume()
 
+func master_on() -> bool:
+	return bool(GameSettings.get_value(MASTER_ON_KEY, true))
+
+func music_on() -> bool:
+	return bool(GameSettings.get_value(MUSIC_ON_KEY, true))
+
+func set_master_on(on: bool) -> void:
+	GameSettings.set_value(MASTER_ON_KEY, on)
+	apply_volume()
+
+func set_music_on(on: bool) -> void:
+	GameSettings.set_value(MUSIC_ON_KEY, on)
+	apply_volume()
+
 func apply_volume() -> void:
-	_set_bus_pct(0, master_volume())
-	_set_bus_pct(AudioServer.get_bus_index(MUSIC_BUS), music_volume())
+	_set_bus_pct(0, master_volume() if master_on() else 0)
+	_set_bus_pct(AudioServer.get_bus_index(MUSIC_BUS), music_volume() if music_on() else 0)
+	volume_changed.emit()
 
 ## Проценты на слух: громкость растёт плавно, 0 — полная тишина.
 func _set_bus_pct(idx: int, pct: int) -> void:

@@ -50,6 +50,8 @@ var rooms_cleared: int = 0
 var battles_started: int = 0
 var guardian_cookie_used: bool = false
 var ground_shop_item_ids: Array[String] = []
+## Рекорд бесконечного забега (EndlessRun.make_record): комната, отряд, снаряжение. {} — ещё не ходили.
+var endless_best: Dictionary = {}
 
 func _ready() -> void:
 	if Inventory_ != null and not Inventory_.changed.is_connected(_on_inventory_changed):
@@ -116,6 +118,7 @@ func reset_to_defaults() -> void:
 	battles_started = 0
 	guardian_cookie_used = false
 	ground_shop_item_ids.clear()
+	endless_best = {}
 
 	rng.randomize()
 	sync_legacy_owned_artifacts_to_inventory()
@@ -613,6 +616,7 @@ func serialize_state() -> Dictionary:
 		"battles_started": battles_started,
 		"guardian_cookie_used": guardian_cookie_used,
 		"ground_shop_item_ids": ground_shop_item_ids.duplicate(),
+		"endless_best": endless_best.duplicate(true),
 	}
 
 func apply_state(data: Dictionary) -> void:
@@ -640,6 +644,7 @@ func apply_state(data: Dictionary) -> void:
 	for v in Array(data.get("selected_potion_ids", [selected_potion_id, ""])):
 		selected_potion_ids.append(String(v))
 	take_lure = bool(data.get("take_lure", false))
+	endless_best = (data.get("endless_best", {}) as Dictionary).duplicate(true) if data.get("endless_best", {}) is Dictionary else {}
 	known_recipes.clear()
 	for v in Array(data.get("known_recipes", [])):
 		known_recipes.append(String(v))

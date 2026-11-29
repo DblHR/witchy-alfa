@@ -29,6 +29,9 @@ const HEART_TINT_BRIGHT := Color(1.0, 0.72, 0.9, 1.0)
 @onready var load_button: TextureButton = %LoadButton
 @onready var options_button: TextureButton = %OptionsButton
 @onready var quit_button: TextureButton = %QuitButton
+## Музыка вкл/выкл (значок справа сверху): нажата — музыки нет. Картинки — texture_normal (есть)
+## и texture_pressed (нет) в MainMenu.tscn. Та же галочка «Музыка», что в настройках.
+@onready var music_button: TextureButton = %MusicButton
 @onready var witch: Node2D = $Witch
 @onready var witch_sprite: Sprite2D = $Witch/Canvas/Sprite
 @onready var witch_zones: Node2D = $Witch/Canvas/Zones
@@ -76,6 +79,7 @@ func _ready() -> void:
 	_setup_witch()
 	_setup_slot_menu()
 	_setup_settings()
+	_setup_music_button()
 	set_process(true)
 	_start_pre_menu_sequence()
 
@@ -267,6 +271,23 @@ func _setup_menu_buttons() -> void:
 	_apply_button_visual(load_button)
 	menu_layer.visible = false
 	menu_layer.modulate.a = 0.0
+
+
+func _setup_music_button() -> void:
+	var m := get_node_or_null("/root/Music_")
+	if m == null:
+		music_button.visible = false
+		return
+	ButtonGlow.attach(music_button)
+	music_button.set_pressed_no_signal(not bool(m.call("music_on")))
+	music_button.toggled.connect(func(off: bool) -> void: m.call("set_music_on", not off))
+	m.connect("volume_changed", _sync_music_button)
+
+## Галочку «Музыка» поменяли в настройках — значок показывает то же самое.
+func _sync_music_button() -> void:
+	var m := get_node_or_null("/root/Music_")
+	if m != null:
+		music_button.set_pressed_no_signal(not bool(m.call("music_on")))
 
 
 func _setup_click_prompt() -> void:
