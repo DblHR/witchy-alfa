@@ -13,7 +13,7 @@
         {
           "speaker": "fufu",
           "speaker_name": "",
-          "emotion": "nakedConfused",
+          "emotion": "nakedShy",
           "text": "Ох, ребятки... Фух... Вы сильны...",
           "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
         },
@@ -22,7 +22,7 @@
           "speaker_name": "",
           "emotion": "",
           "text": "Значит, ты признаёшь поражение и теперь принадлежишь мне?",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "fufu",
@@ -50,14 +50,14 @@
           "speaker_name": "",
           "emotion": "horny",
           "text": "Отлично! Воин, мни её сиськи!",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "warrior",
           "speaker_name": "",
           "emotion": "confusion",
           "text": "Отлично... Что?",
-          "characters": [{"id": "witch", "emotion": "horny"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch", "emotion": "horny"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "fufu",
@@ -71,49 +71,49 @@
           "speaker_name": "",
           "emotion": "horny",
           "text": "Что?..",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "warrior",
           "speaker_name": "",
           "emotion": "",
           "text": "Разве ты не собиралась её победить и... И что?",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "",
           "text": "Я же говорила, мне нужно собрать наблюдения...",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedConfused"}, {"id": "warrior"}]
         },
         {
           "speaker": "warrior",
           "speaker_name": "",
           "emotion": "blush",
           "text": "Тогда почему я должен мять её сиськи?",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedConfused"}, {"id": "warrior"}]
         },
         {
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "confusion",
           "text": "А вдруг она растворит мои руки?",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedConfused"}, {"id": "warrior"}]
         },
         {
           "speaker": "warrior",
           "speaker_name": "",
           "emotion": "confusion",
           "text": "А вдруг мои?",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedConfused"}, {"id": "warrior"}]
         },
         {
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "",
           "text": "Ну, тебе то не нужно делать записи... И без рук проживёшь...",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "fufu",
@@ -134,14 +134,14 @@
           "speaker_name": "",
           "emotion": "horny",
           "text": "Правда?! Тогда мне срочно нужно тебя потрогать.",
-          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "shy"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "",
           "text": "Иди сюда.",
-          "characters": [{"id": "witch", "emotion": "horny"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch", "emotion": "horny"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "fufu",
@@ -155,35 +155,35 @@
           "speaker_name": "",
           "emotion": "",
           "text": "А ты раздевайся.",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "warrior",
           "speaker_name": "",
           "emotion": "confusion",
           "text": "Я?!",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "",
           "text": "Конечно. Она ведь и тебя задирала. Не хочешь отомстить?",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "warrior",
           "speaker_name": "",
           "emotion": "shy",
           "text": "Ну...",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "",
           "text": "Не переживай, про тебя записывать не стану.",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedShy"}, {"id": "warrior"}]
         },
         {
           "speaker": "fufu",
@@ -197,14 +197,14 @@
           "speaker_name": "",
           "emotion": "confusion",
           "text": "Ах ты... Ведьмочка, доставай блокнот.",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedConfused"}, {"id": "warrior"}]
         },
         {
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "horny",
           "text": "Чувствую, дипломная работа будет на славу.",
-          "characters": [{"id": "witch"}, {"id": "fufu"}, {"id": "warrior"}]
+          "characters": [{"id": "witch"}, {"id": "fufu", "emotion": "nakedConfused"}, {"id": "warrior"}]
         }
       ]
     }
