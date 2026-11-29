@@ -311,11 +311,25 @@ func _range(ev: Dictionary, key: String, dflt: Vector2) -> float:
 		return randf_range(float(r[0]), float(r[1]))
 	return float(r)
 
+## Пауза внутри события. Дом закрыли (сон, другая сцена) — событие тихо обрывается здесь:
+## узел уже вне дерева, дальше ничего не выполняется (раньше get_tree() был null — ошибка).
+func _sleep(sec: float) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.create_timer(sec).timeout
+	if not is_inside_tree():
+		await tree_entered
+
+func _frame() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	if not is_inside_tree():
+		await tree_entered
+
 ## Дождаться, пока брошенный персонаж приземлится (не дольше max_time).
 func _await_landing(w: HomeWalker, max_time: float = 4.0) -> void:
 	var t := 0.0
 	while is_instance_valid(w) and w.state in [HomeWalker.State.FLY, HomeWalker.State.FALL] and t < max_time:
-		await get_tree().process_frame
+		await _frame()
 		t += get_process_delta_time()
 
 ## Полежать secs секунд (если не утащили), показывая смайлик every секунд; потом встать.
@@ -329,7 +343,7 @@ func _lie(w: HomeWalker, secs: float, emote_name: String = "", every: float = 0.
 	var t := 0.0
 	var next := every
 	while t < secs:
-		await get_tree().create_timer(0.25).timeout
+		await _sleep(0.25)
 		t += 0.25
 		if not is_instance_valid(w) or w.state != HomeWalker.State.FROZEN:
 			return   ## подняли / утащили — событие кончилось
@@ -337,7 +351,7 @@ func _lie(w: HomeWalker, secs: float, emote_name: String = "", every: float = 0.
 			next += every
 			hub.chatter.emote(w, emote_name)
 	w.stand_up()
-	await get_tree().create_timer(0.35).timeout
+	await _sleep(0.35)
 	if is_instance_valid(w):
 		w.set_frozen(false)
 
@@ -346,7 +360,7 @@ func _h_nap(ev: Dictionary, w: HomeWalker) -> void:
 	if not lines.is_empty():
 		w.set_frozen(true)
 		hub.chatter.say(w, String(lines[randi() % lines.size()]))
-		await get_tree().create_timer(float(ev.get("say_time", 1.8))).timeout
+		await _sleep(float(ev.get("say_time", 1.8)))
 		if not is_instance_valid(w) or w.state != HomeWalker.State.FROZEN:
 			return
 	await _lie(w, _range(ev, "duration", Vector2(10, 18)), "zzz", 3.0)
@@ -377,7 +391,7 @@ func _h_bump(ev: Dictionary, w: HomeWalker) -> void:
 ## Полежать (смайлик sweat), встать и пойти дальше по той же линии к прежней цели.
 func _lie_and_go(w: HomeWalker, secs: float, plan: Array) -> void:
 	await _lie(w, secs, "sweat")
-	await get_tree().create_timer(0.2).timeout
+	await _sleep(0.2)
 	if is_instance_valid(w) and w.route == plan[1]:
 		w.resume_walk(float(plan[2]))
 
@@ -403,7 +417,7 @@ func _h_rps(ev: Dictionary, w: HomeWalker) -> void:
 	w.face_toward(o.position.x)
 	o.face_toward(w.position.x)
 	hub.chatter.emote(w, "exclaim")
-	await get_tree().create_timer(0.7).timeout
+	await _sleep(0.7)
 	var rounds := int(ev.get("rounds", 3))
 	var winner: HomeWalker = null
 	var loser: HomeWalker = null
@@ -419,22 +433,22 @@ func _h_rps(ev: Dictionary, w: HomeWalker) -> void:
 		var b: String = RPS[randi() % 3]
 		hub.chatter.emote(w, "rps_" + a, 1.8)
 		hub.chatter.emote(o, "rps_" + b, 1.8)
-		await get_tree().create_timer(1.9).timeout
+		await _sleep(1.9)
 		if a != b:
 			winner = w if RPS_BEATS[a] == b else o
 			loser = o if winner == w else w
 			break
 		hub.chatter.emote(w, "dots")
 		hub.chatter.emote(o, "dots")
-		await get_tree().create_timer(1.0).timeout
+		await _sleep(1.0)
 	if winner != null and _still_frozen([winner, loser]):
 		hub.chatter.emote(winner, String(ev.get("win", "happy")))
 		var lose: Array = ev.get("lose", ["sad", "angry"])
 		hub.chatter.emote(loser, String(lose[randi() % lose.size()]) if not lose.is_empty() else "sad")
 		winner.event_hop()
-		await get_tree().create_timer(0.45).timeout
+		await _sleep(0.45)
 		await winner.event_hop()
-		await get_tree().create_timer(1.0).timeout
+		await _sleep(1.0)
 	_unfreeze([w, o])
 
 func _still_frozen(ws: Array) -> bool:
@@ -468,7 +482,7 @@ func _h_eat(ev: Dictionary, w: HomeWalker) -> void:
 	var chew := w.create_tween().set_loops(int(ceil(float(ev.get("hold", 2.5)) / 0.36)))
 	chew.tween_property(w.body, "scale", w.body.scale * Vector2(1.12, 0.9), 0.18)
 	chew.tween_property(w.body, "scale", w.body.scale, 0.18)
-	await get_tree().create_timer(float(ev.get("hold", 2.5))).timeout
+	await _sleep(float(ev.get("hold", 2.5)))
 	chew.kill()
 	if not is_instance_valid(victim):
 		w.set_frozen(false)
@@ -495,7 +509,7 @@ func _h_leave(ev: Dictionary, w: HomeWalker) -> void:
 	if not is_instance_valid(w):
 		return
 	hub.chatter.emote(w, "dots")
-	await get_tree().create_timer(0.6).timeout
+	await _sleep(0.6)
 	# Заходит в проём (точка Spots/DoorIn) и растворяется; нет точки — просто тает на месте.
 	var inside := spot("DoorIn")
 	if inside != null and is_instance_valid(w):
@@ -549,7 +563,7 @@ func _run(ev: Dictionary, ws: Array) -> void:
 			if st.has(key) and walkers.has(String(st[key])):
 				w = walkers[String(st[key])]
 		if st.has("wait"):
-			await get_tree().create_timer(float(st["wait"])).timeout
+			await _sleep(float(st["wait"]))
 		elif st.has("magic"):
 			hub.set("magic_forced", bool(st["magic"]))
 		elif st.has("brew") and walkers.has(String(st["brew"])):
@@ -614,7 +628,7 @@ func _step_brew(st: Dictionary, w: HomeWalker) -> void:
 	hub.chatter.emote(w, String(st.get("good" if good else "bad", "happy" if good else "sweat")))
 	var line := String(st.get("good_say" if good else "bad_say", ""))
 	if line != "":
-		await get_tree().create_timer(0.6).timeout
+		await _sleep(0.6)
 		hub.chatter.say(w, line)
 
 ## Положить на пол одно случайное из списка (еда воина).
@@ -627,7 +641,7 @@ func _step_give(st: Dictionary, w: HomeWalker) -> void:
 		hub.chatter.emote(w, String(st["emote"]))
 	var line := String(st.get("say_after", ""))
 	if line != "":
-		await get_tree().create_timer(0.6).timeout
+		await _sleep(0.6)
 		hub.chatter.say(w, line)
 
 ## Сам идёт к месту и делает там шаги события (Луиса тушит камин).
@@ -680,12 +694,12 @@ func _h_flirt(ev: Dictionary, w: HomeWalker) -> void:
 		_unfreeze([w, o])
 		return
 	w.face_toward(o.position.x)
-	await get_tree().create_timer(0.3).timeout
+	await _sleep(0.3)
 	o.face_toward(w.position.x)
 	var lines: Array = ev.get("lines", [])
 	if not lines.is_empty():
 		hub.chatter.say(w, String(lines[randi() % lines.size()]))
-	await get_tree().create_timer(float(ev.get("line_time", 2.6))).timeout
+	await _sleep(float(ev.get("line_time", 2.6)))
 	if not _still_frozen([w, o]):
 		_unfreeze([w, o])
 		return
@@ -696,9 +710,9 @@ func _h_flirt(ev: Dictionary, w: HomeWalker) -> void:
 	var replies: Dictionary = ev.get("lucky_replies" if lucky else "replies", {})
 	var rl: Array = replies.get(o.unit_id, replies.get("*", []))
 	if not rl.is_empty():
-		await get_tree().create_timer(0.5).timeout
+		await _sleep(0.5)
 		hub.chatter.say(o, String(rl[randi() % rl.size()]))
-	await get_tree().create_timer(float(ev.get("reply_time", 2.0))).timeout
+	await _sleep(float(ev.get("reply_time", 2.0)))
 	if _still_frozen([w, o]):
 		if lucky:
 			hub.chatter.emote(w, "exclaim")
@@ -706,7 +720,7 @@ func _h_flirt(ev: Dictionary, w: HomeWalker) -> void:
 		else:
 			var after: Array = ev.get("after", ["sweat", "sad"])
 			hub.chatter.emote(w, String(after[randi() % after.size()]) if not after.is_empty() else "sweat")
-		await get_tree().create_timer(1.2).timeout
+		await _sleep(1.2)
 	_unfreeze([w, o])
 
 ## Слизнедевочка роняет слизь у себя под ногами и идёт дальше.

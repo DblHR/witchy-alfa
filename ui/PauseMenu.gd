@@ -8,12 +8,15 @@ signal quit_requested
 @onready var background: Control = $BackGround
 @onready var resume_btn: Button = $Panel/VBoxContainer/Resume
 @onready var settings_btn: Button = $Panel/VBoxContainer/Settings
+@onready var stats_btn: Button = get_node_or_null("Panel/VBoxContainer/Stats")
 @onready var main_menu_btn: Button = $Panel/VBoxContainer/MainMenu
 @onready var save_btn: Button = $Panel/VBoxContainer/Save
 @onready var quit_btn: Button = $Panel/VBoxContainer/Quit
 
 ## Окно настроек создаётся кодом (ui/SettingsPanel.gd) и открывается поверх паузы вместо панели.
 var _settings: SettingsPanel
+## Окно «Статистика» (ui/StatsPanel.gd) — так же, поверх паузы вместо панели.
+var _stats: StatsPanel
 
 func _ready() -> void:
 	# Menu must work while the game is paused.
@@ -29,6 +32,8 @@ func _ready() -> void:
 		resume_btn.pressed.connect(func(): resume_requested.emit())
 	if settings_btn != null:
 		settings_btn.pressed.connect(open_settings)
+	if stats_btn != null:
+		stats_btn.pressed.connect(open_stats)
 	if main_menu_btn != null:
 		main_menu_btn.pressed.connect(func(): main_menu_requested.emit())
 	if save_btn != null:
@@ -40,6 +45,10 @@ func _ready() -> void:
 	_settings.visible = false
 	_settings.back_requested.connect(close_settings)
 	add_child(_settings)
+	_stats = StatsPanel.new()
+	_stats.visible = false
+	_stats.back_requested.connect(close_stats)
+	add_child(_stats)
 
 	visible = false
 
@@ -84,11 +93,29 @@ func close() -> void:
 	visible = false
 	if _settings != null:
 		_settings.visible = false
+	if _stats != null:
+		_stats.visible = false
 	if background != null:
 		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func is_settings_open() -> bool:
-	return _settings != null and _settings.visible
+	return (_settings != null and _settings.visible) or (_stats != null and _stats.visible)
+
+func open_stats() -> void:
+	if _stats == null:
+		return
+	_stats.refresh()
+	_stats.visible = true
+	panel.visible = false
+	_stats.focus_default()
+
+func close_stats() -> void:
+	if _stats != null:
+		_stats.visible = false
+	if panel != null:
+		panel.visible = true
+		if visible and stats_btn != null:
+			stats_btn.grab_focus()
 
 func open_settings() -> void:
 	if _settings == null:
@@ -99,6 +126,8 @@ func open_settings() -> void:
 	_settings.focus_default()
 
 func close_settings() -> void:
+	if _stats != null:
+		_stats.visible = false
 	if _settings != null:
 		_settings.visible = false
 	if panel != null:

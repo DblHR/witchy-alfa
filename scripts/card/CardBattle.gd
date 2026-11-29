@@ -227,6 +227,10 @@ func _ready() -> void:
 	else:
 		# Вне обучения кнопки «Выйти» нет: из боя — через паузу (ESC / кнопка) → «В главное меню».
 		exit_button.visible = false
+	if _tutorial == null:
+		GameStats.add(GameStats.RUNS)
+		if _run.endless:
+			GameStats.add(GameStats.ENDLESS_RUNS)
 	_api = EnemyApi.new(_combat, self, _run.rng)
 	DungRun.begin_card_run()
 	_relics = CardRelics.new(DungRun.relics, _run.rng)
@@ -567,7 +571,7 @@ func _start_room(index: int) -> void:
 	_clear_hand_views()
 	_room_index = index
 	var room := _run.room(index)
-	room_label.text = "%d / %d" % [index + 1, _run.total_rooms()]
+	room_label.text = ("%d / ∞" % (index + 1)) if _run.endless else ("%d / %d" % [index + 1, _run.total_rooms()])
 
 	_combat.reset()
 	_float_stack.clear()
@@ -1581,6 +1585,8 @@ func _finish_run(victory: bool, is_draw: bool) -> void:
 	_refresh_all_actors()
 	if victory:
 		_stats.battles_won += 1
+	if _tutorial == null:
+		_count_run_stats(victory, is_draw)
 	var boss_win := victory and String(_run.room(_room_index).get("kind", "")) == "boss"
 	if boss_win and UnitRoster_ != null:
 		UnitRoster_.unlock_boss_once(CardRun.BOSS_ID)
@@ -1607,6 +1613,23 @@ func _finish_run(victory: bool, is_draw: bool) -> void:
 	xp_bar.position = Vector2((1920.0 - CardXpBar.PANEL_SIZE.x) * 0.5, 36)
 	end_overlay.add_child(xp_bar)
 	xp_bar.play(level_before, xp_before, _run.xp_gained, _run.floor_no)
+
+## Общая статистика сохранения (GameStats, окно «Статистика» в паузе) — итоги этого забега.
+func _count_run_stats(victory: bool, is_draw: bool) -> void:
+	if victory and String(_run.room(_room_index).get("kind", "")) == "boss":
+		GameStats.add(GameStats.RUNS_WON)
+	elif not victory and not is_draw:
+		GameStats.add(GameStats.RUNS_LOST)
+	GameStats.add(GameStats.BATTLES_WON, _stats.battles_won)
+	GameStats.add(GameStats.CARDS, _stats.cards_played)
+	GameStats.add(GameStats.TURNS, _stats.turns)
+	GameStats.add(GameStats.GOLD, maxi(0, DungRun.gold - _stats.gold_start))
+	for id in _stats.kills_by_enemy:
+		var n := int(_stats.kills_by_enemy[id])
+		GameStats.add(GameStats.ENEMIES, n)
+		var def := EnemyDefs.get_def(String(id))
+		if def != null and def.is_boss():
+			GameStats.add(GameStats.BOSSES, n)
 
 ## Бесконечный забег закончился: записать рекорд (EndlessRun.submit) — строка для итога.
 func _endless_record_line() -> String:
@@ -2029,6 +2052,7 @@ func _on_lure_kill(u: Unit) -> void:
 		_capture(u, char_id, hero_name)
 
 func _capture(u: Unit, char_id: String, hero_name: String) -> void:
+	GameStats.add(GameStats.CAPTURES)
 	if UnitRoster_.has_unit(char_id):
 		var dupe_id := UnitRoster_.add_copy(char_id)
 		_float_for(u, "Копия: %s!" % hero_name, Color(1.0, 0.6, 0.85), 32)
@@ -2295,8 +2319,8 @@ func _play_elite_intro(room: Dictionary) -> void:
 ## Вход в комнату босса — VN-приветствие (data/dialogues/story/boss_intro.json: boss_intro_<id>).
 ## Каждый раз, перед боем.
 func _play_boss_intro(room: Dictionary) -> void:
-	if StoryDialogueDB_ == null or DialogueManager_ == null:
-		return
+	if StoryDialogueDB_ == null or DialogueManager_ == null or _run.endless:
+		return   ## в бесконечном забеге босс без приветствия
 	var enemies: Array = room.get("enemies", [])
 	if enemies.is_empty():
 		return

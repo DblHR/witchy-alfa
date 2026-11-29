@@ -29,7 +29,7 @@ const HEART_TINT_BRIGHT := Color(1.0, 0.72, 0.9, 1.0)
 @onready var load_button: TextureButton = %LoadButton
 @onready var options_button: TextureButton = %OptionsButton
 @onready var quit_button: TextureButton = %QuitButton
-## Музыка вкл/выкл (значок справа сверху): нажата — музыки нет. Картинки — texture_normal (есть)
+## Музыка вкл/выкл (значок справа сверху, на всех экранах меню — и на заставке, и поверх окон): нажата — музыки нет. Картинки — texture_normal (есть)
 ## и texture_pressed (нет) в MainMenu.tscn. Та же галочка «Музыка», что в настройках.
 @onready var music_button: TextureButton = %MusicButton
 @onready var witch: Node2D = $Witch
@@ -279,6 +279,7 @@ func _setup_music_button() -> void:
 		music_button.visible = false
 		return
 	ButtonGlow.attach(music_button)
+	move_child(music_button, get_child_count() - 1)   ## поверх заставки, меню, слотов и настроек
 	music_button.set_pressed_no_signal(not bool(m.call("music_on")))
 	music_button.toggled.connect(func(off: bool) -> void: m.call("set_music_on", not off))
 	m.connect("volume_changed", _sync_music_button)
