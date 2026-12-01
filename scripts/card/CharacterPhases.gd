@@ -4,12 +4,17 @@ extends RefCounted
 ## Картинки фаз лежат рядом с обычными и называются так же + «_phase<N>»:
 ##   witch_battle.png -> witch_battle_phase2.png, witch_battle_phase3.png (чиби на поле)
 ##   witch_drag.png   -> witch_drag_phase2.png,   witch_drag_phase3.png   (портрет при перетаскивании)
+## Для <id>_battle.png подходит и короткое имя без «_battle»: fufu_battle.png -> fufu_phase4.png.
 ## Нет картинки нужной фазы — берётся предыдущая фаза, а если и её нет — обычная картинка.
 ## Лечение выше порога возвращает прежнюю картинку.
 ## Смерть: <id>_dead.png рядом с <id>_battle.png (dead_texture) — вместо серого цвета.
 
 ## [доля HP (включительно), фаза] — от меньшей доли к большей.
 const THRESHOLDS := [[0.25, 3], [0.60, 2]]
+
+## У некоторых персонажей картинка на 25% HP и ниже — «своя», 4-я фаза (как у босса Фуфу на 25%).
+## id персонажа -> номер фазы. Только для героев отряда (у врагов фазы задаёт сам враг).
+const LOW_HP_PHASE := {"fufu": 4}
 
 static var _cache: Dictionary = {}
 
@@ -20,6 +25,8 @@ static func phase_of(unit: Unit) -> int:
 	if unit.ai.has("boss_phase"):
 		return int(unit.ai["boss_phase"])
 	var r := float(unit.hp) / float(unit.max_hp)
+	if unit.enemy_def == null and unit.data != null and r <= float(THRESHOLDS[0][0]) and LOW_HP_PHASE.has(unit.data.id):
+		return int(LOW_HP_PHASE[unit.data.id])
 	for t in THRESHOLDS:
 		if r <= float(t[0]):
 			return int(t[1])
@@ -59,10 +66,24 @@ static func texture(base: Texture2D, phase: int) -> Texture2D:
 		return _cache[key]
 	var out: Texture2D = base
 	var p := base.resource_path
+	var found := false
 	for n in range(phase, 1, -1):
-		var cand := "%s_phase%d.%s" % [p.get_basename(), n, p.get_extension()]
-		if ResourceLoader.exists(cand):
-			out = load(cand) as Texture2D
+		for cand in _phase_paths(p, n):
+			if ResourceLoader.exists(cand):
+				out = load(cand) as Texture2D
+				found = true
+				break
+		if found:
 			break
 	_cache[key] = out
 	return out
+
+## Где искать картинку фазы n: рядом с обычной (fufu_battle_phase4.png), а для «…_battle» —
+## ещё и с коротким именем (fufu_phase4.png).
+static func _phase_paths(path: String, n: int) -> Array[String]:
+	var stem := path.get_basename()
+	var ext := path.get_extension()
+	var res: Array[String] = ["%s_phase%d.%s" % [stem, n, ext]]
+	if stem.ends_with("_battle"):
+		res.append("%s_phase%d.%s" % [stem.trim_suffix("_battle"), n, ext])
+	return res
