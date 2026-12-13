@@ -14,6 +14,10 @@ const PARTY_SIZE := 3
 var party_ids: Array[String] = ["witch", "", ""]
 var leader_id: String = "witch"
 var party_level: int = 1
+## Первый этаж: постоянный доступ и выбранный маршрут (только на ближайший забег).
+var unlocked_layer: int = 1
+var selected_layer: int = 1
+var first_floor_completed: bool = false
 var party_slot_count: int = PARTY_SIZE
 var party_state: Array = []
 var rng := RandomNumberGenerator.new()
@@ -88,6 +92,9 @@ func start_new_run(run_seed: int = -1) -> void:
 	emit_changed()
 
 func reset_to_defaults() -> void:
+	unlocked_layer = 1
+	selected_layer = 1
+	first_floor_completed = false
 	run_fatigue = 0
 	rooms.clear()
 	room_index = 0
@@ -127,6 +134,13 @@ func reset_to_defaults() -> void:
 
 ## Начало карточного забега: в relics кладётся выбранный посох и съедается одна выбранная еда
 ## (её эффект действует весь забег), сбрасывается «Стейк». Зовёт CardBattle при запуске.
+func complete_layer(layer_no: int) -> void:
+	if layer_no >= 3:
+		first_floor_completed = true
+	unlocked_layer = maxi(unlocked_layer, mini(3, layer_no + 1))
+	selected_layer = unlocked_layer
+	emit_changed()
+
 func begin_card_run() -> void:
 	_validate_loadout()
 	_reset_session_meta()
@@ -596,6 +610,8 @@ func serialize_state() -> Dictionary:
 		"party_ids": party_ids.duplicate(),
 		"leader_id": leader_id,
 		"party_level": party_level,
+		"unlocked_layer": unlocked_layer,
+		"first_floor_completed": first_floor_completed,
 		"party_slot_count": party_slot_count,
 		"party_state": party_state.duplicate(true),
 		"gold": gold,
@@ -620,6 +636,18 @@ func serialize_state() -> Dictionary:
 	}
 
 func apply_state(data: Dictionary) -> void:
+	# UnitRoster уже загружен SaveManager до DungRun. Старые сейвы — по ростеру.
+	var inferred_layer := 1
+	var inferred_completed := false
+	if UnitRoster_ != null:
+		if UnitRoster_.has_unit("aki"):
+			inferred_layer = 2
+		if UnitRoster_.has_unit("luisa") or UnitRoster_.has_unit("fufu"):
+			inferred_layer = 3
+		inferred_completed = UnitRoster_.has_unit("fufu")
+	unlocked_layer = clampi(int(data.get("unlocked_layer", inferred_layer)), 1, 3)
+	first_floor_completed = bool(data.get("first_floor_completed", inferred_completed))
+	selected_layer = unlocked_layer
 	if data.is_empty():
 		return
 

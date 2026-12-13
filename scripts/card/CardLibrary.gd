@@ -50,9 +50,10 @@ static func hero_card(d: CardDef, owner: Unit, key: String = "") -> CardInstance
 const FILLER_ATTACK_COUNT := 4
 const FILLER_SHIELD_COUNT := 2
 
-## С какого уровня отношений открывается i-я карта из unlock_cards: награды равномерно
-## до максимума (у A-ранга одна карта — на 10, у S-ранга две — на 5 и 10).
+## У A-ранга карта входит в третью награду вместе со сценой. У S остаются 5 и 10.
 static func unlock_level(data: CharacterData, index: int) -> int:
+	if data.rank == "A" and data.unlock_cards.size() == 1:
+		return 8
 	var n := maxi(1, data.unlock_cards.size())
 	return ceili(float(UnitRoster.RELATIONSHIP_MAX) * float(index + 1) / float(n))
 

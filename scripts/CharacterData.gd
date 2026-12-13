@@ -30,7 +30,7 @@ func card_cap() -> int:
 ## Энергия ульты: сколько карт героя нужно сыграть, чтобы ульта зарядилась.
 @export var max_energy: int = 5
 
-# Рост за уровень — общий для всех: +10% от базы (CardBalance.GROWTH_PER_LEVEL).
+# Рост за уровень — общий для всех: ступенчатый (CardBalance.level_mult).
 # Поля ниже остались от старой линейной прокачки и больше не используются.
 @export var hp_per_level: int = 1
 @export var attack_per_level: int = 0

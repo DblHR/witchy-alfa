@@ -1,0 +1,169 @@
+{"dialogues": [
+{
+  "id": "boss_before_aki",
+  "npc": "aki",
+  "type": "boss_before",
+  "once": true,
+  "lines": [
+    {"speaker": "warrior", "text": "Что там происходит?"},
+    {"speaker": "witch", "text": "Кажется это...", "emotion": "confusion"},
+    {"speaker": "witch", "text": "Больница?", "emotion": "confusion"},
+    {"speaker": "warrior", "text": "У слизней есть больницы?", "emotion": "confusion"},
+    {"speaker": "witch", "text": "О-о-о! Где мой блокнот?"},
+    {"speaker": "witch", "text": "Получается, они всё-таки разумны?", "emotion": "confusion"},
+    {"speaker": "warrior", "text": "А Фуфу тебя не смутила?", "emotion": "confusion"},
+    {"speaker": "witch", "text": "Фуфу - это одна особь. А если их двое - значит уже общество!"},
+    {"speaker": "witch", "text": "Нам точно нужно туда. Если с ними можно договориться, я бы могла всё расспросить и записать!"},
+    {"speaker": "warrior", "text": "А как же Фуфу?", "emotion": "confusion"},
+    {"speaker": "witch", "text": "А что Фуфу?", "emotion": "confusion"},
+    {"speaker": "warrior", "text": "Если она там... Она ведь опять нас попытается съесть…", "emotion": "confusion"},
+    {"speaker": "witch", "text": "Сбежим. Как и до этого. Хотя мне бы и хотелось её исследовать.", "emotion": "horny"}
+  ]
+},
+{
+  "id": "boss_meet_aki",
+  "npc": "aki",
+  "type": "boss_meet",
+  "once": true,
+  "lines": [
+    {"speaker": "aki", "text": "О-о-о! Пациенты! Что у вас болит? Больница Аки всех вылечит!"},
+    {"speaker": "witch", "text": "О-о-о! Разумная слизь!"},
+    {"speaker": "warrior", "text": "О-о-о... Я пошёл отсюда...", "emotion": "confusion"},
+    {"speaker": "witch", "text": "А ну стоять! Мне нужно её поймать и исследовать.", "emotion": "horny"},
+    {"speaker": "aki", "text": "А лечить когда?"},
+    {"speaker": "warrior", "text": "Не нужно нас лечить."},
+    {"speaker": "aki", "text": "Как это не нужно?"},
+    {"speaker": "witch", "text": "Мы пришли не лечиться."},
+    {"speaker": "aki", "text": "То есть у вас ничего не болит?"},
+    {"speaker": "warrior", "text": "Ничего."},
+    {"speaker": "aki", "text": "Тогда сначала я вам что-нибудь сломаю и сразу вылечу. Вот увидите - будет классно!"}
+  ]
+},
+{
+  "id": "boss_victory_aki",
+  "npc": "aki",
+  "type": "boss_victory",
+  "once": true,
+  "lines": [
+    {"speaker": "aki", "text": "У-у-у... Злые вы... Всё болит... Мне нужна я..."},
+    {"speaker": "witch", "text": "У тебя что-то болит? Вы тоже можете чувствовать боль?", "emotion": "confusion"},
+    {"speaker": "aki", "text": "Неа! Но это весело!"},
+    {"speaker": "warrior", "text": "Шляпка, а ты уверена, что вот ОНА - разумная слизь?", "emotion": "confusion"},
+    {"speaker": "witch", "text": "Не слушай его, малышка, иди сюда.", "emotion": "horny"},
+    {"speaker": "witch", "text": "Я хорошая добрая тётя, я тебе помогу...", "emotion": "horny"},
+    {"speaker": "witch", "text": "Воин, доставай какую-нибудь банку, щас мы её запихнём туда.", "emotion": "horny"},
+    {"speaker": "aki", "text": "Не надо меня в банку! Я и сама могу ходить..."},
+    {"speaker": "warrior", "text": "Ты собиралась засунуть разумное существо в банку?", "emotion": "confusion"},
+    {"speaker": "witch", "text": "Эм... Аки, ты готова пойти с нами?", "emotion": "confusion"},
+    {"speaker": "aki", "text": "А кого мне тогда лечить?"},
+    {"speaker": "witch", "text": "Воин всё время получает травмы, пока мы ищем Фуфу."},
+    {"speaker": "warrior", "text": "Эй! Я не подписывался на это!", "emotion": "confusion"},
+    {"speaker": "aki", "text": "О-о-о! Тогда я с вами! Я буду лечить вас всегда-всегда!"},
+    {"speaker": "aki", "text": "А зачем вам Директор?"},
+    {"speaker": "witch", "text": "Директор? Ты про Фуфу?", "emotion": "confusion"},
+    {"speaker": "aki", "text": "Да! Директор Фуфу жуткая! Она ругается когда я пытаюсь заменить её слизь на свою..."},
+    {"speaker": "witch", "text": "А ты знаешь как её найти?", "emotion": "confusion"},
+    {"speaker": "aki", "text": "Нет! Но Луиса может знать... Надо к ней сходить, я покажу дорогу!"},
+    {"speaker": "warrior", "text": "Но сначала перекусить бы."},
+    {"speaker": "witch", "text": "И в ванну..."},
+    {"speaker": "aki", "text": "И подлечиться!"}
+  ]
+},
+{
+  "id": "boss_before_luisa",
+  "npc": "luisa",
+  "type": "boss_before",
+  "once": true,
+  "lines": [
+    {"speaker": "aki", "text": "О, узнаю почерк логова Луисы!"},
+    {"speaker": "witch", "text": "Мы так долго пробирались через её ловушки… Тут тоже они будут?", "emotion": "confusion"},
+    {"speaker": "aki", "text": "Кажется, мы почти все прошли. Луиса будет недовольна…"},
+    {"speaker": "warrior", "text": "Я тоже уже недоволен. Почему все эти ловушки мы обезвреживали мной?", "emotion": "confusion"},
+    {"speaker": "witch", "text": "А кем ещё?"},
+    {"speaker": "warrior", "text": "Тобой или Аки!", "emotion": "confusion"},
+    {"speaker": "witch", "text": "Глупость какая. Так, Аки, веди нас к Луисе."}
+  ]
+},
+{
+  "id": "boss_meet_luisa",
+  "npc": "luisa",
+  "type": "boss_meet",
+  "once": true,
+  "lines": [
+    {"speaker": "luisa", "text": "М-м?.. Аки?.. Что ты здесь делаешь?", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "aki", "text": "Я привела людей!", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "luisa", "text": "А, решила поделиться добычей? Давай…", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "luisa", "text": "Погоди, почему они в моей слизи?", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "warrior", "text": "Ловушек нужно меньше ставить…", "emotion": "confusion", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "luisa", "text": "Вы разворошили мои ловушки? Я их столько наставила и получаю только двух людишек?", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "aki", "text": "Они не добыча! Они мои пациенты! И они хотят пройти к Директору!", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "luisa", "text": "Так это из-за них Босс такая активная? Она меня уже достала!", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "luisa", "text": "Луиса сделай то, сходи туда… Вы мне спать мешаете!", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "warrior"}]},
+    {"speaker": "witch", "text": "Мы уйдём, просто расскажи как найти…", "emotion": "confusion", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "Ещё и ловушки мои разворошили!", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "Решено! Я вас съем и никому вы не достанетесь!", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "witch"}]}
+  ]
+},
+{
+  "id": "boss_victory_luisa",
+  "npc": "luisa",
+  "type": "boss_victory",
+  "once": true,
+  "lines": [
+    {"speaker": "aki", "text": "Ну, ну… Не грусти, Луиса, давай я тебя подлечу!", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "Отстань, мелкая.", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "witch"}]},
+    {"speaker": "warrior", "text": "Кто ещё из вас мелкая…", "emotion": "smile", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "Отстань, консерва.", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "witch", "text": "Послушай, нам нужно найти Фуфу. Аки сказала, что ты знаешь где её искать.", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "Знаю… Только ничего я вам не скажу, пока вы не наловите мне новых жертв!", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "warrior", "text": "Я её сейчас…", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "witch", "text": "У нас совсем нет на это времени…", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "А у меня?! Мне теперь придётся ходить! И восстанавливать ловушки! Чтобы просто покушать!", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "witch", "text": "Хм…", "emotion": "confusion", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "warrior", "text": "О, нет… Я узнаю этот взгляд…", "emotion": "confusion", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "witch", "text": "Если тебя волнует еда, то… Мы можем делиться своей едой… И дадим место для отдыха…", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "За то что я скажу где Фуфу?", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "witch", "text": "И если дашь себя исследовать…", "emotion": "horny", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "Исследовать?", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "aki", "text": "Это очень весело!", "characters": [{"id": "luisa"}, {"id": "aki"}, {"id": "witch"}]},
+    {"speaker": "witch", "text": "Нужно будет просто лежать… И бесплатно есть… И иногда отвечать на вопросы.", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "Бесплатно?", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "…", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]},
+    {"speaker": "luisa", "text": "Ладно. Но если мне не понравится - я вас съем.", "characters": [{"id": "luisa"}, {"id": "warrior"}, {"id": "witch"}]}
+  ]
+},
+{
+  "id": "boss_before_fufu",
+  "npc": "fufu",
+  "type": "boss_before",
+  "once": true,
+  "lines": [
+    {"speaker": "witch", "text": "Тут вывеска “Добро пожаловать на представление”."},
+    {"speaker": "warrior", "text": "Да… Она всё время такая."},
+    {"speaker": "witch", "text": "Мы готовы к встрече?"},
+    {"speaker": "warrior", "text": "Надеюсь. Проверила камень?"},
+    {"speaker": "witch", "text": "Всегда при себе."},
+    {"speaker": "warrior", "text": "Ну… Пошли."}
+  ]
+},
+{
+  "id": "boss_meet_fufu",
+  "npc": "fufu",
+  "type": "boss_meet",
+  "once": true,
+  "lines": [
+    {"speaker": "fufu", "text": "Та-даааам! Приветствуем наших приглашённых гостей!", "emotion": "mask"},
+    {"speaker": "fufu", "text": "Овации!", "emotion": "mask"},
+    {"speaker": "narrator", "text": "Бульк. Бульк. Шлёп! Бульк.", "speaker_name": "Слизь вокруг"},
+    {"speaker": "fufu", "text": "Зрители, смотрите внимательно как ваша покорная героиня расправится с гостями!", "emotion": "mask"},
+    {"speaker": "warrior", "text": "Ну уж нет. Не в этот раз, Фуфу!"},
+    {"speaker": "fufu", "text": "Мальчик, я так и знала что ты скучал! Так спешил со мной на встречу!", "emotion": "mask"},
+    {"speaker": "witch", "text": "Здесь целое представление! А ты здесь главная, да?"},
+    {"speaker": "fufu", "text": "Хм… Злая ведьма! Ты очаровала моих приспешниц и переманила на свою сторону!", "emotion": "mask"},
+    {"speaker": "fufu", "text": "Я одолею всех злодеев и снова стану самой главной!", "emotion": "mask"},
+    {"speaker": "witch", "text": "Кажется, она совершенно нас не слушает.", "emotion": "confusion"},
+    {"speaker": "warrior", "text": "Она всегда такая. Сначала у неё представление, а потом она пытается тебя съесть.", "emotion": "confusion"},
+    {"speaker": "fufu", "text": "Вижу, вы уже настроены на главное представление. Не будем заставлять зрителей ждать.", "emotion": "mask"}
+  ]
+}
+]}

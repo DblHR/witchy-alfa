@@ -4,16 +4,24 @@ class_name CardBalance
 ## Всё тестовое — крутить здесь, а не по скриптам.
 
 # --- Уровни ------------------------------------------------------------------
-## Рост характеристик: +10% от базы за каждый уровень после первого (уровень 10 = ×1.9).
-const GROWTH_PER_LEVEL := 0.10
+## Рост от базы: +3% обычно, +20% на каждом пятом уровне.
+const GROWTH_PER_LEVEL := 0.03
+const GROWTH_SPIKE := 0.20
+const GROWTH_STEP_PER_FLOOR := 0.005
 ## Этажей 7, каждый ограничивает рост 10 уровнями (этаж 1 — до 10, этаж 2 — до 20…).
 const LEVELS_PER_FLOOR := 10
 const FLOOR_COUNT := 7
 const MAX_LEVEL := LEVELS_PER_FLOOR * FLOOR_COUNT
 
-## Множитель от уровня: 1.0 на 1-м, 1.9 на 10-м, 7.9 на 70-м.
+## Множитель: 1.0 на 1-м, 1.29 на 5-м, 1.61 на 10-м.
 static func level_mult(level: int) -> float:
-	return 1.0 + GROWTH_PER_LEVEL * float(maxi(level, 1) - 1)
+	var result := 1.0
+	for lvl in range(2, maxi(level, 1) + 1):
+		if lvl % 5 == 0:
+			result += GROWTH_SPIKE
+		else:
+			result += GROWTH_PER_LEVEL + floori(float(lvl - 1) / LEVELS_PER_FLOOR) * GROWTH_STEP_PER_FLOOR
+	return result
 
 static func scale_by_level(base: int, level: int) -> int:
 	return roundi(float(base) * level_mult(level))
@@ -39,6 +47,21 @@ static var enemy_hp_mult := 1.5
 static var enemy_power_mult := 3.0
 ## Босс (ранг S) бьёт слабее обычных врагов (× к enemy_power_mult): трудность забега — в дороге до босса.
 static var boss_power_mult := 0.7
+
+# Первый этаж: множители относительно текущего базового баланса (не для Endless).
+const LAYER_HP: Array[float] = [1.0, 1.15, 1.30]
+const LAYER_POWER: Array[float] = [1.0, 1.10, 1.20]
+const LAYER_BOSS_HP := {"aki_enemy": 450, "luisa_enemy": 600, "fufu": 1430}
+const ELITE_HP_MULT := 1.45
+const ELITE_POWER_MULT := 1.20
+const ELITE_GOLD_MULT := 1.50
+const ELITE_XP_MULT := 2.0
+
+static func layer_hp(layer_no: int) -> float:
+	return LAYER_HP[clampi(layer_no, 1, 3) - 1]
+
+static func layer_power(layer_no: int) -> float:
+	return LAYER_POWER[clampi(layer_no, 1, 3) - 1]
 
 # --- Опыт ---------------------------------------------------------------------
 ## Сколько «средних» забегов на каждый уровень внутри этажа: с 1-го до 10-го уровня — 9 шагов,
@@ -110,7 +133,7 @@ static func trust_points_for_level(level: int) -> int:
 	return total
 
 # --- Общие карты и статусы ---------------------------------------------------
-## Удар / Щит из общей колоды: база на 1-м уровне отряда, растут на +10% за уровень.
+## Удар / Щит из общей колоды: база на 1-м уровне отряда, растут по общей кривой.
 ## (Множитель применяется ко всем эффектам без владельца — CardEffect.scaled.)
 static func party_level() -> int:
 	return maxi(1, int(DungRun.party_level)) if DungRun != null else 1

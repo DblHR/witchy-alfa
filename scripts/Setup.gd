@@ -73,7 +73,12 @@ var _empty_hint: Label = null
 var _deck_menu: PartyDeckMenu
 var _deck_button: Button
 ## Кнопка «Колода» — под кнопкой «В бой».
-const DECK_BUTTON_RECT := Rect2(1462, 420, 246, 96)
+const DECK_BUTTON_RECT := Rect2(1462, 462, 246, 96)
+const LAYER_BUTTON_RECT := Rect2(1462, 398, 246, 54)
+var _layer_selector: Button
+var _layer_map: Control
+var _scenario: Dictionary = {}
+const MAP_PANEL_SIZE := Vector2(640, 650)
 
 ## Размер отряда и тестовый переключатель «ядра команды».
 ## CORE_LOCK=true возвращает старую привязку: ведьма/воин — золотой лидер, его нельзя убрать.
@@ -822,6 +827,24 @@ func _drop_roster_into_slot(unit_id: String, target_index: int) -> void:
 
 func _build_deck_ui() -> void:
 	var ui_root := team_row.get_parent()
+	# Каждый вход на экран подготовки начинает с последнего открытого слоя.
+	DungRun.selected_layer = DungRun.unlocked_layer
+	_layer_selector = Button.new()
+	_layer_selector.name = "LayerMapButton"
+	_layer_selector.position = LAYER_BUTTON_RECT.position
+	_layer_selector.size = LAYER_BUTTON_RECT.size
+	GameUi.style_button(_layer_selector, 25)
+	_style_primary_button(_layer_selector, Color(0.42, 0.22, 0.46, 0.98), Color(0.18, 0.08, 0.20, 1.0), 16)
+	var map_hover := _layer_selector.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+	map_hover.bg_color = map_hover.bg_color.lightened(0.17)
+	map_hover.border_color = Color("d5a5d1")
+	_layer_selector.add_theme_stylebox_override("hover", map_hover)
+	_layer_selector.focus_mode = Control.FOCUS_NONE
+	_layer_selector.icon = _layer_map_icon()
+	_layer_selector.pressed.connect(_open_layer_map)
+	ui_root.add_child(_layer_selector)
+	_add_hover_bounce(_layer_selector)
+	_refresh_layer_map_button()
 	_deck_button = Button.new()
 	_deck_button.text = "Колода"
 	_deck_button.focus_mode = Control.FOCUS_NONE
@@ -835,6 +858,171 @@ func _build_deck_ui() -> void:
 	_deck_menu = PartyDeckMenu.new()
 	ui_root.add_child(_deck_menu)
 	EscClose.register(_deck_menu, _deck_menu.close)
+
+## Маленький значок карты без дополнительных внешних ресурсов.
+func _layer_map_icon() -> Texture2D:
+	var img := Image.new()
+	img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30"><path d="M3 7l8-4 8 4 8-4v20l-8 4-8-4-8 4z" fill="#ffe6c4" stroke="#4b263f" stroke-width="2" stroke-linejoin="round"/><path d="M11 3v20m8-16v20" fill="none" stroke="#bd896f" stroke-width="1.5"/><path d="M6 17l7-6 7 6 4-5" fill="none" stroke="#a74b78" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg>')
+	return ImageTexture.create_from_image(img)
+
+func _refresh_layer_map_button() -> void:
+	if not is_instance_valid(_layer_selector):
+		return
+	DungRun.selected_layer = clampi(DungRun.selected_layer, 1, DungRun.unlocked_layer)
+	if not _scenario.is_empty():
+		_layer_selector.text = "Особый забег"
+		start_button.tooltip_text = String(_scenario.get("title", _scenario.id))
+		_layer_selector.tooltip_text = start_button.tooltip_text
+		return
+	_layer_selector.tooltip_text = ""
+	_layer_selector.text = "Карта  ·  1-%d" % DungRun.selected_layer
+	start_button.tooltip_text = "В подземелье — 1-%d" % DungRun.selected_layer
+
+func _close_layer_map() -> void:
+	if is_instance_valid(_layer_map):
+		_layer_map.hide()
+		_layer_map.queue_free()
+	_layer_map = null
+
+func _select_map_layer(layer_no: int) -> void:
+	if layer_no > DungRun.unlocked_layer or layer_no < 1:
+		return
+	_scenario = {}
+	DungRun.selected_layer = layer_no
+	_refresh_layer_map_button()
+	_close_layer_map()
+
+func _select_scenario(route: Dictionary) -> void:
+	_scenario = route
+	_refresh_layer_map_button()
+	_close_layer_map()
+
+func _open_layer_map() -> void:
+	if is_instance_valid(_layer_map):
+		return
+	_layer_map = Control.new()
+	_layer_map.name = "DungeonMap"
+	_layer_map.z_index = 45
+	add_child(_layer_map)
+	_layer_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layer_map.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = GameUi.DIM_COLOR
+	_layer_map.add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_close_layer_map())
+	var panel := Panel.new()
+	panel.size = MAP_PANEL_SIZE
+	panel.position = (get_viewport_rect().size - MAP_PANEL_SIZE) * 0.5
+	GameUi.style_panel(panel)
+	_layer_map.add_child(panel)
+	var title := Label.new()
+	title.text = "Карта подземелья"
+	title.position = Vector2(30, 20)
+	title.size = Vector2(580, 65)
+	GameUi.style_title(title, 43)
+	panel.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "Этаж I  ·  Владения слизней"
+	subtitle.position = Vector2(30, 86)
+	subtitle.size = Vector2(580, 36)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	GameUi.style_text(subtitle, 25)
+	panel.add_child(subtitle)
+	var routes := RunScenario.available()
+	if not routes.is_empty():
+		var side := PanelContainer.new()
+		GameUi.style_panel(side)
+		side.position = Vector2(panel.size.x + 24, 0)
+		side.size = Vector2(460, panel.size.y)
+		panel.position.x -= 242
+		panel.add_child(side)
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		side.add_child(scroll)
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_theme_constant_override("separation", 14)
+		scroll.add_child(list)
+		var header := Label.new()
+		header.text = "Особые забеги"
+		header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		header.custom_minimum_size.y = 90
+		GameUi.style_title(header, 34)
+		list.add_child(header)
+		for route in routes:
+			var option := Button.new()
+			option.custom_minimum_size.y = 85
+			option.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			option.text = String(route.get("title", route.id))
+			if route.id == _scenario.get("id", ""):
+				option.text += "  ✓"
+			GameUi.style_button(option, 25)
+			option.pressed.connect(_select_scenario.bind(route))
+			list.add_child(option)
+	var names := ["Окраины", "Глубины", "Последний зал"]
+	for layer_no in range(1, 4):
+		var unlocked := layer_no <= DungRun.unlocked_layer
+		var cleared := layer_no < DungRun.unlocked_layer or (layer_no == 3 and DungRun.first_floor_completed)
+		var selected := _scenario.is_empty() and layer_no == DungRun.selected_layer
+		var bounds: Vector2i = CardRun.LAYER_ROOMS[layer_no]
+		var b := Button.new()
+		b.name = "Layer%d" % layer_no
+		b.position = Vector2(76, 144 + (layer_no - 1) * 122)
+		b.size = Vector2(488, 100)
+		b.text = ""
+		GameUi.style_button(b, 27)
+		b.disabled = not unlocked
+		if selected:
+			var sb := b.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+			sb.border_color = Color("f5ce83")
+			sb.set_border_width_all(4)
+			b.add_theme_stylebox_override("normal", sb)
+			var hover := sb.duplicate() as StyleBoxFlat
+			hover.bg_color = sb.bg_color.lightened(0.13)
+			b.add_theme_stylebox_override("hover", hover)
+		panel.add_child(b)
+		var heading := Label.new()
+		heading.text = "1-%d  ·  %s" % [layer_no, names[layer_no - 1] if unlocked else "Не исследовано"]
+		heading.position = Vector2(22, 10)
+		heading.size = Vector2(440, 42)
+		heading.add_theme_font_size_override("font_size", 29)
+		heading.add_theme_color_override("font_color", Color.WHITE if unlocked else Color("634653"))
+		heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(heading)
+		var detail := Label.new()
+		var state := "Пройдено" if cleared else ("Следующая цель" if unlocked else "Закрыто")
+		if selected:
+			state += "  ·  Выбрано"
+		detail.text = "%d–%d комнат  ·  %s" % [bounds.x, bounds.y, state] if unlocked else "Победите босса предыдущего слоя"
+		detail.position = Vector2(22, 53)
+		detail.size = Vector2(444, 34)
+		detail.add_theme_font_size_override("font_size", 21)
+		detail.add_theme_color_override("font_color", Color("ffe2ac") if selected else (Color(1, 1, 1, 0.85) if unlocked else Color("73555e")))
+		detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(detail)
+		b.pressed.connect(_select_map_layer.bind(layer_no))
+		if unlocked:
+			_add_hover_bounce(b)
+		if layer_no < 3:
+			var connector := ColorRect.new()
+			connector.color = Color("a57a96")
+			connector.position = Vector2(318, 244 + (layer_no - 1) * 122)
+			connector.size = Vector2(4, 22)
+			connector.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			panel.add_child(connector)
+	var close := Button.new()
+	close.text = "Назад"
+	close.position = Vector2(190, 540)
+	close.size = Vector2(260, 58)
+	GameUi.style_button(close, 27)
+	panel.add_child(close)
+	_add_hover_bounce(close)
+	close.pressed.connect(_close_layer_map)
+	EscClose.register(_layer_map, _close_layer_map)
 
 ## Клик по персонажу — то же меню колоды, его столбик подсвечен.
 func _open_deck_editor(unit_id: String) -> void:
@@ -1216,6 +1404,7 @@ func _make_placeholder_icon(color: Color) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 func _on_external_state_changed() -> void:
+	_refresh_layer_map_button()
 	_refresh_team_ui()
 	_refresh_loadout_ui()
 	_refresh_gold()
@@ -1245,7 +1434,12 @@ func _on_start_button_pressed() -> void:
 	DungRun.party_level = int(party_level.value)
 	EndlessRun.requested = false
 	# 10-й уровень и все персонажи — сначала выбор: обычный забег или бесконечный (EndlessRun).
-	if EndlessRun.is_unlocked():
+	if not _scenario.is_empty() and not StoryDialogueDB_.check_conditions(_scenario.get("conditions", {})):
+		_scenario = {}
+		_refresh_layer_map_button()
+		_open_layer_map()
+		return
+	if _scenario.is_empty() and EndlessRun.is_unlocked():
 		if get_node_or_null("RunModePopup") != null:
 			return
 		var popup := RunModePopup.new()
@@ -1282,6 +1476,8 @@ func _start_after_mode() -> void:
 
 ## В бой: день сменяется ночью, усталость — на весь забег (DungRun.run_fatigue).
 func _launch_run(fatigue: int) -> void:
+	SaveManager_.mark_run_start()
+	RunScenario.requested = _scenario
 	DungRun.run_fatigue = fatigue
 	DayCycle.on_run_launched()
 	SceneRouter_.go_to_card_battle()

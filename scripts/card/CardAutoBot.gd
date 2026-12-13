@@ -319,12 +319,18 @@ func _effect_units(eff: CardEffect, targets: Array[Unit], caster: Unit) -> Array
 func _score(card: CardInstance, caster: Unit, targets: Array[Unit], threat: float) -> float:
 	var combat: CardCombat = battle._combat
 	var heroes := combat.alive_heroes()
-	# Приманка — только на героиню, которую можно поймать.
+	# Приманка — контроль, предпочтительно против атакующего врага.
 	if card.id == "lure":
+		var best_control := 0.0
 		for t in targets:
-			if t.enemy_def != null and t.enemy_def.char_id != "":
-				return 30.0
-		return 0.0
+			if t == null or not CardCombat.is_alive(t) or combat.is_charmed(t) or combat.skips_turn(t):
+				continue
+			var move: EnemyMove = combat.intents.get(t)
+			var score := 12.0
+			if move != null and move.damage > 0:
+				score += float(battle._api.shown_damage(t, move))
+			best_control = maxf(best_control, score)
+		return best_control
 	var s := 0.0
 	var shields_now := 0.0
 	for h in heroes:

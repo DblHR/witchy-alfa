@@ -9,6 +9,8 @@ class_name CardCombat
 
 ## Всплывающая надпись над юнитом.
 signal floated(unit: Unit, text: String, color: Color, font_size: int)
+## Щит поглотил хотя бы часть удара.
+signal shield_hit(unit: Unit)
 ## По юниту прошёл удар (hp_damage — сколько дошло до HP, 0 — всё съел щит).
 signal hurt(unit: Unit, hp_damage: int)
 ## Юнит погиб.
@@ -285,8 +287,9 @@ func begin_player_turn() -> void:
 	surcharge = pending_surcharge.duplicate()
 	pending_surcharge.clear()
 
-func end_player_turn() -> void:
-	_run_hook(alive_heroes() + alive_enemies(), &"on_player_turn_end")
+## По одному для сцены с анимациями, все сразу для симулятора.
+func end_player_turn(unit: Unit = null) -> void:
+	_run_hook([unit] if unit != null else alive_enemies() + alive_heroes(), &"on_player_turn_end")
 
 ## Каждый живой враг заранее выбирает ход (EnemyDef.choose) — игрок видит его намерение.
 func roll_intents(api: EnemyApi) -> void:
@@ -306,7 +309,7 @@ func roll_intent(api: EnemyApi, u: Unit) -> void:
 func effective_damage(unit: Unit, amount: int) -> int:
 	return _modify_dealt(unit, amount)
 
-## Начало хода врагов: статусы вроде Горения срабатывают. true — кто-то получил урон.
+## Начало хода врагов: хук после снятия щитов. true — кто-то получил урон.
 func enemy_turn_start() -> bool:
 	var before := _damage_events
 	_run_hook(alive_enemies() + alive_heroes(), &"on_enemy_turn_start")
@@ -415,6 +418,7 @@ func apply_damage(unit: Unit, amount: int) -> void:
 	var absorbed := mini(shield, amount)
 	if absorbed > 0:
 		shields[unit] = shield - absorbed
+		shield_hit.emit(unit)
 		if stats != null:
 			stats.on_shield_absorbed(unit, absorbed, heroes.has(unit))
 	var dmg := amount - absorbed

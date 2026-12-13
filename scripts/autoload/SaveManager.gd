@@ -105,6 +105,55 @@ func _flush_autosave() -> void:
 		return
 	save_game()
 
+func _game_state() -> Dictionary:
+	return {
+		"dungeon_run": DungRun.serialize_state() if DungRun != null else {},
+		"farm": FarmState_.serialize_state() if FarmState_ != null else {},
+		"inventory": Inventory_.serialize_state() if Inventory_ != null else {},
+		"unit_roster": UnitRoster_.serialize_state() if UnitRoster_ != null else {},
+		"story": StoryState_.serialize_state() if StoryState_ != null else {},
+	}
+
+func _apply_game_state(data: Dictionary) -> void:
+	if Inventory_ != null:
+		Inventory_.apply_state(data.get("inventory", {}))
+	if FarmState_ != null:
+		FarmState_.apply_state(data.get("farm", {}))
+	if UnitRoster_ != null:
+		UnitRoster_.apply_state(data.get("unit_roster", {}))
+	if StoryState_ != null:
+		StoryState_.apply_state(data.get("story", {}))
+	if DungRun != null:
+		DungRun.apply_state(data.get("dungeon_run", {}))
+		DungRun.sync_legacy_owned_artifacts_to_inventory()
+		DungRun.refresh_selected_potion_charges()
+
+## В памяти до входа в сцену. Автосохранение в бою не меняет точку возврата.
+var _before_launch: Dictionary = {}
+
+func mark_run_start() -> void:
+	_before_launch = _game_state().duplicate(true)
+	_before_launch["layer"] = DungRun.selected_layer
+	_before_launch["fatigue"] = DungRun.run_fatigue
+	_before_launch["earned"] = DungRun.run_gold_earned
+
+func take_run_start() -> Dictionary:
+	if _before_launch.is_empty():
+		mark_run_start() # Прямой вход из редактора.
+	var result := _before_launch
+	_before_launch = {}
+	return result
+
+func restore_run_start(snapshot: Dictionary) -> void:
+	_is_loading = true
+	_apply_game_state(snapshot)
+	DungRun.selected_layer = snapshot.layer
+	DungRun.run_fatigue = snapshot.fatigue
+	DungRun.run_gold_earned = snapshot.earned
+	_is_loading = false
+	if _autosave_enabled:
+		save_game()
+
 func save_game() -> bool:
 	var slot := clampi(current_slot, 1, SLOT_COUNT)
 	var save_path := slot_path(slot)
@@ -113,12 +162,8 @@ func save_game() -> bool:
 		"version": SAVE_VERSION,
 		"saved_at": int(Time.get_unix_time_from_system()),
 		"play_time": int(play_time),
-		"dungeon_run": DungRun.serialize_state() if DungRun != null else {},
-		"farm": FarmState_.serialize_state() if FarmState_ != null else {},
-		"inventory": Inventory_.serialize_state() if Inventory_ != null else {},
-		"unit_roster": UnitRoster_.serialize_state() if UnitRoster_ != null else {},
-		"story": StoryState_.serialize_state() if StoryState_ != null else {},
 	}
+	data.merge(_game_state())
 
 	# Пишем во временный файл и только потом подменяем сохранение:
 	# вылет игры посреди записи больше не оставляет битый savegame.json.
@@ -189,18 +234,7 @@ func load_game(slot: int = -1) -> bool:
 
 	_is_loading = true
 	play_time = float(data.get("play_time", 0))
-	if Inventory_ != null:
-		Inventory_.apply_state(data.get("inventory", {}))
-	if FarmState_ != null:
-		FarmState_.apply_state(data.get("farm", {}))
-	if UnitRoster_ != null:
-		UnitRoster_.apply_state(data.get("unit_roster", {}))
-	if StoryState_ != null:
-		StoryState_.apply_state(data.get("story", {}))
-	if DungRun != null:
-		DungRun.apply_state(data.get("dungeon_run", {}))
-		DungRun.sync_legacy_owned_artifacts_to_inventory()
-		DungRun.refresh_selected_potion_charges()
+	_apply_game_state(data)
 	_is_loading = false
 	_autosave_enabled = true
 	return true

@@ -75,6 +75,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _is_open:
 		get_viewport().set_input_as_handled()
+		if pause_menu.cancel_surrender():
+			return
 		# Открыты настройки — ESC возвращает в меню паузы, а не закрывает всё.
 		if pause_menu.has_method("is_settings_open") and pause_menu.call("is_settings_open"):
 			pause_menu.call("close_settings")

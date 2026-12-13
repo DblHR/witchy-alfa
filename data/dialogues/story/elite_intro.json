@@ -17,6 +17,7 @@
   "dialogues": [
     {
       "id": "elite_intro_aki",
+      "conditions": {"not_seen_dialogue": "boss_meet_aki"},
       "npc": "aki",
       "type": "elite_greet",
       "once": true,
@@ -70,6 +71,7 @@
     },
     {
       "id": "elite_intro_luisa",
+      "conditions": {"not_seen_dialogue": "boss_meet_luisa"},
       "npc": "luisa",
       "type": "elite_greet",
       "once": true,

@@ -52,6 +52,7 @@ func setup(battle: CardBattle) -> void:
 	_box.add_child(dmg_row)
 	_capture_button = _make_button("Захватить цель…", func() -> void: _battle.admin_set_pick_mode("" if _battle._admin_pick == "capture" else "capture"))
 	_box.add_child(_capture_button)
+	_capture_button.hide() # Захват не используется в MVP слоёв.
 	_box.add_child(_make_button("Пройти комнату", func() -> void: _battle.admin_clear_room()))
 	_box.add_child(_make_button("Проиграть", func() -> void: _battle.admin_lose()))
 	_box.add_child(_make_button("Зарядить ульты", func() -> void: _battle.admin_charge_ults()))

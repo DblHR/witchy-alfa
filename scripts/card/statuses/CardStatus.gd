@@ -133,7 +133,7 @@ func on_hp_lost(_combat: CardCombat, _unit: Unit, _s: Dictionary, _amount: int) 
 func on_shield_hit(_combat: CardCombat, _unit: Unit, _s: Dictionary, _attacker: Unit, _absorbed: int) -> void:
 	pass
 
-## Начало хода врагов (Горение жжёт здесь).
+## Начало хода врагов (после снятия щитов).
 func on_enemy_turn_start(_combat: CardCombat, _unit: Unit, _s: Dictionary) -> void:
 	pass
 

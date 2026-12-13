@@ -21,7 +21,7 @@ class_name CardBattle
 ## Из общего состояния читается отряд из Setup (DungRun.party_ids / party_level /
 ## party_slot_count).
 ## Опыт и доверие копятся за забег и начисляются только в конце (победа или поражение);
-## выход из забега кнопкой «Выйти» их не даёт.
+## при сдаче восстанавливаем состояние до запуска забега.
 ## Конец забега: FarmState_.advance_day() -> хаб (товар у Рикки обновляется утром — DayCycle.advance).
 ## BattleActor используется как «тупой» виджет (читает только Unit/CharacterData).
 
@@ -60,8 +60,6 @@ const HAND_UNHOVER_DELAY := 0.06   ## пауза перед «сдвинуть �
 ## Зона «вернуть в руку» (невидимая): ниже линии, слева от рукава (рукав — справа от руки).
 ## Карты без выбора цели играются в любой точке вне неё.
 const RETURN_RECT := Rect2(330, 770, 1055, 310)
-## Высота прыжка героя при ульте (при обычной карте — CardActorFx.HOP_HEIGHT).
-const ULT_HOP_HEIGHT := 34.0
 ## Слотов врагов: 4 в сцене + 5-й для призывов босса.
 const ENEMY_SLOTS := 5
 const EXTRA_ENEMY_SLOT_POS := Vector2(1790, 700)
@@ -162,6 +160,23 @@ var _room_index: int = 0
 ## Сколько плавающих надписей уже показано над юнитом в этом действии (чтобы не налезали).
 var _float_stack: Dictionary = {}
 var _busy := false
+var _flights: EffectFlights
+var _in_combat := false
+var _run_start: Dictionary = {}
+
+func can_surrender() -> bool:
+	return _in_combat and not _ended and not _run_start.is_empty()
+
+func surrender() -> void:
+	if not can_surrender():
+		return
+	_ended = true
+	_busy = true
+	_in_combat = false
+	BattleBanter_.end_battle()
+	SaveManager_.restore_run_start(_run_start)
+	SceneRouter_.go_to_hub()
+
 ## Сколько карт игрок ещё должен сбросить из руки (эффект «сбросьте карту»). Пока > 0 —
 ## клик по карте в руке сбрасывает её, остальные действия недоступны.
 var _discard_left := 0
@@ -201,17 +216,23 @@ func _ready() -> void:
 	_combat.heroes = left_team
 	_combat.enemies = right_team
 	_combat.floated.connect(_float_for)
+	_combat.shield_hit.connect(func(unit: Unit):
+		var actor := _find_actor(unit)
+		if actor != null and actor.bubble != null:
+			actor.bubble.impact())
 	_combat.hurt.connect(_on_unit_hurt)
 	_combat.died.connect(_on_unit_died)
 	_combat.discard_requested.connect(_on_discard_requested)
 	_combat.status_added.connect(_on_status_added)
-	_combat.lure_kill.connect(_on_lure_kill)
+	# MVP слоёв: захват и выдача дубликатов отключены.
 	_combat.npc_card_played.connect(_on_npc_card)
 	_combat.healed.connect(_on_unit_healed)
 	_combat.shielded.connect(_on_unit_shielded)
 
 	# Бесконечный забег (EndlessRun) — если его выбрали на подготовке.
-	_run = CardRun.new(-1, EndlessRun.requested and not CardTutorial.requested)
+	_run = CardRun.new(-1, EndlessRun.requested and not CardTutorial.requested,
+		{} if CardTutorial.requested else RunScenario.requested)
+	RunScenario.requested = {}
 	EndlessRun.requested = false
 	if CardTutorial.requested:
 		CardTutorial.requested = false
@@ -226,15 +247,17 @@ func _ready() -> void:
 		add_child(skip_layer)
 		exit_button.reparent(skip_layer)
 	else:
-		# Вне обучения кнопки «Выйти» нет: из боя — через паузу (ESC / кнопка) → «В главное меню».
+		# В обычном бою выход доступен через меню паузы.
 		exit_button.visible = false
 	if _tutorial == null:
+		_run_start = SaveManager_.take_run_start()
 		GameStats.add(GameStats.RUNS)
 		if _run.endless:
 			GameStats.add(GameStats.ENDLESS_RUNS)
 	_api = EnemyApi.new(_combat, self, _run.rng)
-	DungRun.begin_card_run()
-	_relics = CardRelics.new(DungRun.relics, _run.rng)
+	if _tutorial == null:
+		DungRun.begin_card_run()
+	_relics = CardRelics.new(DungRun.relics if _tutorial == null else [], _run.rng)
 	_combat.relics = _relics
 	_combat.stats = _stats
 	_stats.gold_start = DungRun.gold
@@ -242,6 +265,9 @@ func _ready() -> void:
 	_potions.assign(DungRun.selected_potion_ids)
 	_ui_layer = hud.get_parent()
 	_build_run_hud()
+	_flights = EffectFlights.new()
+	_flights.bar = _buff_bar
+	_ui_layer.add_child(_flights)
 	_cache_world_slots()
 	_spawn_heroes()
 	for u in left_team:
@@ -294,11 +320,13 @@ func _ready() -> void:
 	_setup_banter()
 	_setup_auto_bot()
 	if _tutorial != null:
+		_admin.hide()
+		end_turn_button.disabled = true
 		_tutorial.setup(self)
 		_ui_add(_tutorial)
+	_busy = true
+	await _scenario_action(_run.scenario.definition, "on_start")
 	await _start_room(0)
-	if _tutorial != null:
-		_tutorial.begin()
 
 func _exit_tree() -> void:
 	if BattleBanter_ != null:
@@ -344,9 +372,45 @@ func _spawn_enemies(room: Dictionary) -> void:
 		if def == null:
 			push_warning("CardBattle: враг не найден в EnemyDefs: %s" % id)
 			continue
-		right_team.append(def.make_unit(_run.floor_no, _run.rng, CardTutorial.ENEMY_HP if _tutorial != null else 0, _run.power_mult(_room_index)))
+		var hp_override := CardTutorial.ENEMY_HP if _tutorial != null else 0
+		if _tutorial == null and _run.is_campaign() and room.kind == "boss":
+			hp_override = int(CardBalance.LAYER_BOSS_HP.get(String(id), 0))
+		var enemy := def.make_unit(_run.floor_no, _run.rng, hp_override, _run.power_mult(_room_index))
+		_apply_layer_enemy_balance(enemy, room, hp_override)
+		right_team.append(enemy)
 		if right_team.size() >= ENEMY_SLOTS:
 			break
+
+## Модификаторы обычного забега. Квест Фуфу, её финальная форма и Endless не меняются.
+func _apply_layer_enemy_balance(enemy: Unit, room: Dictionary, hp_override: int = 0) -> void:
+	if _tutorial != null or _run.endless or enemy == null or enemy.enemy_def == null:
+		return
+	var kind := String(room.get("kind", ""))
+	if kind == "quest":
+		return
+	var enemy_id := enemy.enemy_def.id
+	if kind == "boss":
+		# Фазы только в собственных боях Аки и Луисы, не в призывах Фуфу.
+		if _run.is_campaign() and enemy_id == _run.boss_enemy_id() and enemy_id in ["aki_enemy", "luisa_enemy"]:
+			enemy.ai["layer_boss"] = true
+			enemy.ai["layer_phase"] = 1
+			if enemy_id == "luisa_enemy":
+				enemy.ai["pow"] = float(enemy.ai.get("pow", 1.0)) * CardBalance.layer_power(_run.layer)
+		return
+	var enhanced := bool(room.get("enhanced", false))
+	var hp_mult := CardBalance.layer_hp(_run.layer)
+	var pow_mult := CardBalance.layer_power(_run.layer)
+	if enhanced:
+		hp_mult *= CardBalance.ELITE_HP_MULT
+		pow_mult *= CardBalance.ELITE_POWER_MULT
+		enemy.ai["layer_elite"] = true
+		enemy.data = enemy.data.duplicate() as CharacterData
+		enemy.data.display_name = "Усиленный: " + enemy.data.display_name
+	# При делении блёбы HP уже рассчитано от усиленного родителя.
+	if hp_override <= 0:
+		enemy.max_hp = maxi(1, roundi(float(enemy.max_hp) * hp_mult))
+		enemy.hp = enemy.max_hp
+	enemy.ai["pow"] = float(enemy.ai.get("pow", 1.0)) * pow_mult
 
 # --- Расстановка на сцене ----------------------------------------------------
 
@@ -480,6 +544,7 @@ func _on_unit_died(unit: Unit) -> void:
 			banter("last_enemy", {})
 
 func _on_status_added(unit: Unit, id: String) -> void:
+	_flights.status(_find_actor(unit), id)
 	if unit.enemy_def != null and right_team.has(unit) and CardCombat.is_alive(unit):
 		unit.enemy_def.on_status(_api, unit, id)
 	var on_hero := left_team.has(unit)
@@ -533,6 +598,9 @@ func _on_unit_healed(unit: Unit, amount: int) -> void:
 		banter("heal", {"actor": _banter_credit(), "target": unit.data.id, "target_side": "ally", "amount": amount})
 
 func _on_unit_shielded(unit: Unit, amount: int) -> void:
+	var actor := _find_actor(unit)
+	if actor != null:
+		actor.set_shield(_combat.shield_of(unit))
 	if left_team.has(unit) and not _ended:
 		banter("shield", {"actor": _banter_credit(), "target": unit.data.id, "target_side": "ally", "amount": amount})
 
@@ -563,9 +631,23 @@ func _float_for(unit: Unit, text: String, color: Color, font_size: int = 26) -> 
 		return
 	var n := int(_float_stack.get(unit, 0))
 	_float_stack[unit] = n + 1
-	CardActorFx.spawn_float_text(hud, actor.global_position + Vector2(-40, -240 - 34 * n), text, color, font_size)
+	var pos := actor.get_global_transform_with_canvas().origin
+	CardActorFx.spawn_float_text(hud, hud.get_global_transform_with_canvas().affine_inverse() * pos + Vector2(-40, -240 - 34 * n), text, color, font_size)
 
 # --- Комнаты и раздача -------------------------------------------------------
+
+## Один обработчик для сцен, условий, локальных счётчиков и постоянных эффектов.
+func _scenario_action(source: Dictionary, key: String) -> void:
+	if not source.has(key):
+		return
+	var action: Dictionary = source[key]
+	if not _run.scenario.matches(action):
+		return
+	if action.has("dialogue"):
+		var d := StoryDialogueDB_.available_dialogue(String(action.dialogue))
+		if not d.is_empty():
+			await _play_story(d)
+	_run.scenario.apply(action)
 
 func _start_room(index: int) -> void:
 	_busy = true
@@ -578,6 +660,13 @@ func _start_room(index: int) -> void:
 	_float_stack.clear()
 	refresh_run_hud()
 
+	if room.has("scripted") and not room.get("entered", false):
+		room["entered"] = true
+		await _scenario_action(room.scripted, "on_enter")
+	if room.kind == "story":
+		_enter_camp()
+		await _choose_path_and_go()
+		return
 	if String(room.get("kind", "")) == "event":
 		await _start_event_room(room)
 		return
@@ -585,26 +674,39 @@ func _start_room(index: int) -> void:
 		await _play_quest_intro(room)
 		_quest_add_hero("warrior")
 
-	if String(room.get("kind", "")) == "elite" and StoryState_ != null and not StoryState_.has_flag(DungRun.ELITE_SEEN_FLAG):
+	if _tutorial == null:
+		DungRun.battles_started += 1
+	var counts_as_elite: bool = room.kind == "elite" or (_run.is_campaign() and room.kind == "boss" and _run.layer < 3)
+	if not room.has("scripted") and counts_as_elite and not StoryState_.has_flag(DungRun.ELITE_SEEN_FLAG):
 		StoryState_.set_flag(DungRun.ELITE_SEEN_FLAG)   ## после этого Рикка расскажет о приманке
 	_set_battle_ui(true)
 	_room_loot = {"gold": 0, "xp": 0, "items": {}}
 	_spawn_enemies(room)
 	_layout_enemy_slots(bool(room.get("boss", false)))
 	_populate_world_slots()
-	if String(room.get("kind", "")) == "elite":
+	if String(room.get("kind", "")) == "elite" and _run.endless:
 		await _play_elite_intro(room)
-	elif String(room.get("kind", "")) == "boss":
-		await _play_boss_intro(room)
+	elif room.kind == "boss" and _run.is_campaign():
+		if _run.layer < 3:
+			await _play_elite_intro(room) # Старые сцены Аки и Луисы, теперь перед боссом слоя.
+		else:
+			await _play_boss_intro(room)
 	_ults.refresh()
 
 	_sleeve.clear()
-	_deck.start_battle(_build_battle_deck())
+	if _tutorial == null:
+		_deck.start_battle(_build_battle_deck())
+	else:
+		# В обучении нет случайного добора, рукава и расходников.
+		for control in [deck_button, discard_button, _sleeve, _potion_bar]:
+			control.hide()
+		_ults.hide()
 	_refresh_pile_buttons()
 	_relics.on_battle_start(_combat, _run.white_charges > 0, _run.black_charges > 0)
 	_turn_no = 0
 
 	if _tutorial == null:   ## в обучении реплики отряда не мешают подсказкам
+		_in_combat = true
 		BattleBanter_.start_battle(self)
 		banter("battle_start")
 	await _begin_player_turn()
@@ -672,21 +774,29 @@ func _without_run_burned(cards: Array[CardInstance]) -> Array[CardInstance]:
 
 ## Энергия на ход. Усталость (забег ночью, DayCycle) опускает максимум до 1 или 0.
 func max_energy() -> int:
+	if _tutorial != null:
+		return 5 if _turn_no == 3 else ENERGY_PER_TURN
 	var cap := DayCycle.fatigue_energy_cap(DungRun.run_fatigue)
 	return ENERGY_PER_TURN if cap < 0 else mini(ENERGY_PER_TURN, cap)
 
 func _begin_player_turn() -> void:
 	_stats.turns += 1
-	_energy = max_energy()
 	_turn_no += 1
+	_energy = max_energy()
 	_energy += int(_relics.turn_bonus(_turn_no).get("energy", 0))
 	_combat.enemy_phase = false
 	_combat.begin_player_turn()
-	_combat.roll_intents(_api)
+	if _tutorial == null:
+		_combat.roll_intents(_api)
+	else:
+		_ults.visible = _turn_no >= 2
+		_tutorial_intents(18)
 	_refresh_all_actors()
 	if _turn_no > 1:
 		banter("turn_start")
 	await _deal_new_hand()
+	if _tutorial != null:
+		await _tutorial.start_turn(_turn_no)
 
 func _clear_hand_views() -> void:
 	_set_discard_left(0)
@@ -705,14 +815,17 @@ func _refresh_energy() -> void:
 
 func _deal_new_hand() -> void:
 	_busy = true
-	# Карты из рукава возвращаются в руку первыми, добирается на столько же меньше.
-	var from_sleeve := _sleeve.take_all()
-	_deck.hand.append_array(from_sleeve)
-	var extra := int(_relics.turn_bonus_cache.get("cards", 0))
-	_relics.turn_bonus_cache["cards"] = 0
-	var drawn := _deck.draw(maxi(0, HAND_SIZE + extra - from_sleeve.size()))
+	if _tutorial != null:
+		_deck.hand.assign(CardTutorial.cards_for_turn(_turn_no, left_team[0]))
+	else:
+		# Карты из рукава возвращаются в руку первыми, добирается на столько же меньше.
+		var from_sleeve := _sleeve.take_all()
+		_deck.hand.append_array(from_sleeve)
+		var extra := int(_relics.turn_bonus_cache.get("cards", 0))
+		_relics.turn_bonus_cache["cards"] = 0
+		_deck.draw(maxi(0, HAND_SIZE + extra - from_sleeve.size()))
 	_refresh_pile_buttons()
-	for c in from_sleeve + drawn:
+	for c in _deck.hand:
 		_add_card_view(c)
 	_layout_hand(true)
 	_refresh_energy()
@@ -849,6 +962,8 @@ func _can_act() -> bool:
 	return not _busy and not _ended and _dragging == null
 
 func _on_card_pressed(v: CardView) -> void:
+	if _tutorial != null and not _tutorial.can_play_cards():
+		return
 	if _discard_left > 0 and not _busy and not _ended:
 		_discard_from_hand(v)
 		return
@@ -1018,6 +1133,9 @@ func _drop_targets(card: CardInstance, point: Vector2) -> Array[Unit]:
 				out.append(enemy)
 		CardInstance.Target.CHOSEN_ALLY:
 			var hero := _unit_at(left_actors, point)
+			# В прологе союзница одна. Щит тоже можно отпустить в подсвеченном центре.
+			if _tutorial != null and CardTutorial.PLAY_RECT.grow(CardTutorial.HOLE_PAD).has_point(point):
+				hero = _combat.front_hero()
 			if hero != null:
 				out.append(hero)
 		_:
@@ -1030,7 +1148,7 @@ func _update_drag_feedback() -> void:
 		return
 	var point := _mouse_pos()
 	_drag_portrait.update_hover(point)
-	var over_sleeve := CardSleeve.in_zone(point)
+	var over_sleeve := _tutorial == null and CardSleeve.in_zone(point)
 	_sleeve.set_hover(over_sleeve)
 	_show_highlights([] as Array[Unit] if over_sleeve else _drop_targets(_dragging.card, point))
 
@@ -1126,6 +1244,9 @@ func _finish_drag() -> void:
 
 	var point := _mouse_pos()
 	if CardSleeve.in_zone(point):
+		if _tutorial != null:
+			v.move_to(v.home_position)
+			return
 		_put_in_sleeve(v)
 		return
 	var targets := _drop_targets(v.card, point)
@@ -1194,11 +1315,72 @@ func _consume_card(v: CardView) -> void:
 	_layout_hand(true)
 	_refresh_energy()
 
+## Здесь заканчивается подготовка удара. Сразу после await вызывающий код
+## применяет все эффекты карты одним пакетом, в том числе ответные пассивки.
+func _strike(source: Unit, targets: Array[Unit], hostile: bool, color: Color) -> void:
+	var actor := _find_actor(source)
+	if actor == null:
+		return
+	var actors: Array[BattleActor] = []
+	for u in targets:
+		var target := _find_actor(u)
+		if target != null and target.visible:
+			actors.append(target)
+	var strike := BattleStrike.new()
+	add_child(strike)
+	await strike.launch(actor, actors, hostile, color)
+
+func _card_strike(card: CardInstance, caster: Unit, targets: Array[Unit], mirrored := false) -> void:
+	var ctx := CardContext.new(_combat, caster, targets, card)
+	ctx.mirrored = mirrored
+	var victims: Array[Unit] = []
+	var allies: Array[Unit] = []
+	var tint := CardCombat.COL_SHIELD
+	for effect in card.effects:
+		if effect == null:
+			continue
+		if effect is EffHeal:
+			tint = CardCombat.COL_HEAL
+		for u in effect.resolve_targets(ctx):
+			var group := victims if effect.deals_damage() or (_combat.is_enemy(u) != mirrored) else allies
+			if not group.has(u):
+				group.append(u)
+	var hostile := not victims.is_empty()
+	var recipients := victims if hostile else allies
+	await _strike(caster if caster != null else _combat.front_hero(), targets if recipients.is_empty() else recipients, hostile, tint)
+
+func _enemy_strike(enemy: Unit, move: EnemyMove, victim: Unit = null) -> void:
+	var targets: Array[Unit] = []
+	if victim != null:
+		targets.append(victim)
+	else:
+		targets = _api.prepare(enemy, move)
+	var hostile := victim != null or move.damage > 0 or move.status != "" or move.kind == EnemyMove.Kind.SWALLOW
+	var action := move.title if move.title != "" else move.intent_text(_api.shown_damage(enemy, move))
+	var caption := Label.new()
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.position = Vector2(420, 116)
+	caption.size = Vector2(1080, 60)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.text = "%s  ·  %s" % [enemy.data.display_name, action]
+	caption.add_theme_font_size_override("font_size", 32)
+	caption.add_theme_color_override("font_color", move.intent_color().lightened(0.24))
+	caption.add_theme_color_override("font_outline_color", Color("27132d"))
+	caption.add_theme_constant_override("outline_size", 9)
+	hud.add_child(caption)
+	var tw := caption.create_tween()
+	tw.tween_interval(0.54)
+	tw.tween_property(caption, "modulate:a", 0.0, 0.15)
+	tw.tween_callback(caption.queue_free)
+	await _strike(enemy, targets, hostile, move.intent_color())
+
 func _play_card(v: CardView, targets: Array[Unit]) -> void:
 	var card := v.card
 	var caster := _combat.hero_by_id(card.owner_id)
 	_float_stack.clear()
+	_busy = true
 	_consume_card(v)
+	await _card_strike(card, caster, targets)
 	_stats.on_card_played(card, false)
 	if card.id == "lure":
 		Inventory_.remove_item(DungRun.LURE_ITEM, 1)
@@ -1206,19 +1388,27 @@ func _play_card(v: CardView, targets: Array[Unit]) -> void:
 	_combat.play_card(card, caster, targets)
 	_relics.after_card(_combat, card)
 	_ults.gain(card.owner_id)
-	CardActorFx.hop(_find_actor(caster))
+	_busy = false
 	banter("card_played", {"actor": card.owner_id, "card": card.id, "card_kind": card.get_kind(), "card_cost": card.cost})
 	_refresh_all_actors()
+	if _tutorial != null:
+		_tutorial.card_played()
+		return
 	_check_end()
 
 ## Добыча с врага: золото растёт с комнатой, опыт — от ранга врага и этажа, слизь со слизней,
 ## 10% на кварц. Золото и предметы выдаются сразу; опыт копится в забеге (_run.xp_gained)
 ## и начисляется в конце забега.
 func _on_enemy_killed(enemy: Unit) -> void:
+	if _tutorial != null:
+		return
 	var gold_gain := LOOT_GOLD_BASE + _room_index
 	var rank := enemy.enemy_def.rank if enemy.enemy_def != null else "B"
 	_stats.on_enemy_killed(enemy.enemy_def.id if enemy.enemy_def != null else enemy.data.id)
 	var xp_gain := CardBalance.xp_for_kill(rank, _run.floor_no)
+	if bool(enemy.ai.get("layer_elite", false)):
+		gold_gain = roundi(float(gold_gain) * CardBalance.ELITE_GOLD_MULT)
+		xp_gain = roundi(float(xp_gain) * CardBalance.ELITE_XP_MULT)
 	DungRun.gain_gold(gold_gain)
 	DungRun.run_gold_earned += gold_gain
 	_run.xp_gained += xp_gain
@@ -1253,6 +1443,10 @@ func _purge_cards_of(unit: Unit) -> void:
 func _on_end_turn_pressed() -> void:
 	if not _can_act():
 		return
+	if _tutorial != null:
+		if not _tutorial.can_end_turn():
+			return
+		_tutorial.wait_for_animation()
 	_busy = true
 
 	# 1. Рука уходит в сброс.
@@ -1263,17 +1457,32 @@ func _on_end_turn_pressed() -> void:
 		var hs: Dictionary = _combat.statuses.get(hero, {})
 		if hs.has(CardStatuses.CHARM) and bool((hs[CardStatuses.CHARM] as Dictionary).get("spent", false)):
 			hs.erase(CardStatuses.CHARM)
-	_combat.end_player_turn()
+	# 2. Горение относится к ходу игрока и встречает ещё целый щит.
+	await _wait(0.28)
+	for unit in _combat.alive_enemies() + _combat.alive_heroes():
+		if not CardCombat.is_alive(unit):
+			continue
+		var burning := _combat.has_status(unit, CardStatuses.BURN)
+		if burning:
+			_float_stack.clear()
+			var actor := _find_actor(unit)
+			if actor != null:
+				var flame := BattleStrike.new()
+				add_child(flame)
+				flame.ignite(actor)
+		_combat.end_player_turn(unit)
+		if burning:
+			_refresh_all_actors()
+			await _wait(0.39)
 	_relics.on_turn_end()
 	_refresh_all_actors()
 	refresh_run_hud()
-	await _wait(0.3)
-
-	# 2. Щиты врагов сгорают (держались весь ход игрока); статусы начала хода врагов
-	#    (Горение жжёт до их ударов).
-	if _tutorial != null:
-		await _tutorial_enemy_turn()
+	if _check_end():
 		return
+	if _cine.has_pending():
+		await _run_boss_cinematics()
+		if _ended or (_tutorial == null and not _in_combat):
+			return
 
 	_combat.enemy_phase = true
 	_float_stack.clear()
@@ -1285,6 +1494,7 @@ func _on_end_turn_pressed() -> void:
 		await _wait(0.5)
 		if _check_end():
 			return
+	await _cine.turn_zoom(true)
 
 	# 3. Враги выполняют свои намерения (кто с приоритетом — раньше: кислотный снимает щиты
 	#    до ударов остальных). Призванные в этот ход ходят со следующего.
@@ -1296,9 +1506,9 @@ func _on_end_turn_pressed() -> void:
 			continue
 		_float_stack.clear()
 		if _combat.skips_turn(enemy):
+			_float_for(enemy, "Пропуск хода", CardCombat.COL_STATUS)
 			await _wait(0.35)
 			continue
-		var enemy_actor := _find_actor(enemy)
 		var rival := _rival_config(enemy)
 		if not rival.is_empty():
 			await _rival_draw_card(enemy, rival)
@@ -1309,26 +1519,34 @@ func _on_end_turn_pressed() -> void:
 			# Очарованный враг бьёт ближайшего союзника (следующего живого врага), если ход — удар.
 			var victim := _combat.charm_victim(enemy)
 			if victim == null or move.damage <= 0:
+				if not rival.is_empty():
+					_enemy_drag_portrait.hide_portrait()
 				await _wait(0.35)
 				continue
-			if enemy_actor != null:
-				enemy_actor.play_attack_bounce(-1)
+			await _enemy_strike(enemy, move, victim)
 			for i in range(maxi(1, move.hits)):
 				_combat.deal_damage(enemy, victim, EnemyApi.scaled(enemy, move.damage), false)
 		else:
-			if enemy_actor != null:
-				enemy_actor.play_attack_bounce(-1)
+			await _enemy_strike(enemy, move)
 			enemy.enemy_def.act(_api, enemy, move)
+		_combat.intents.erase(enemy)
 		_refresh_all_actors()
 		if not rival.is_empty():
 			await _wait(float(rival.get("after", 0.4)))
 			_enemy_drag_portrait.hide_portrait()
-		# HP босса прошло порог в ход врагов — сцена сразу.
-		await _run_boss_cinematics()
-		await _wait(0.5)
-		if _check_end():
-			return
+		await _wait(0.55)
+		if _combat.front_enemy() == null or _combat.alive_heroes().is_empty():
+			await _cine.turn_zoom(false)
+			if _check_end():
+				return
+		if _cine.has_pending():
+			await _cine.turn_zoom(false)
+			await _run_boss_cinematics()
+			if _ended or (_tutorial == null and not _in_combat):
+				return
+			await _cine.turn_zoom(true)
 
+	await _cine.turn_zoom(false)
 	# 4. Конец раунда: длительные статусы теряют ход.
 	_combat.end_round()
 
@@ -1391,8 +1609,8 @@ func _check_end() -> bool:
 	if String(_run.room(_room_index).get("kind", "")) == "quest":
 		_finish_quest_room(_run.room(_room_index))
 
-	# Комната зачищена, но это не босс — награда, выбор пути, дальше. В бесконечном забеге и после босса.
-	if left_alive and (_run.endless or String(_run.room(_room_index).get("kind", "")) != "boss"):
+	# В сценарии босс может быть промежуточным. В Endless последней комнаты нет.
+	if left_alive and not _run.is_last(_room_index):
 		_busy = true
 		_on_room_cleared()
 		return true
@@ -1443,7 +1661,6 @@ func admin_capture(u: Unit) -> void:
 	if not CardCombat.is_alive(u) or not right_team.has(u) or not admin_can_act():
 		return
 	_float_stack.clear()
-	_on_lure_kill(u)
 	admin_kill(u)
 
 ## Мгновенно убить юнита (щит не спасает). Добыча и выбывание карт — как при обычной смерти.
@@ -1500,7 +1717,7 @@ func admin_revive_allies() -> void:
 
 ## Админ: сразу в комнату босса (последняя комната забега). Не в ход врагов.
 func admin_go_to_boss() -> void:
-	if _ended or _combat.enemy_phase or _cine_running:
+	if not _run.scenario.definition.is_empty() or _tutorial != null or DialogueManager_.is_showing() or _ended or _combat.enemy_phase or _cine_running:
 		return
 	for e in _combat.alive_enemies():
 		enemy_vanish(e)
@@ -1511,9 +1728,13 @@ func admin_go_to_boss() -> void:
 				c.queue_free()
 	_banter.stop()
 	_run.pending_choices.clear()
+	_busy = true
 	_run.index = _run.total_rooms() - 1
-	_run.rooms[_run.index] = _run.make_room(_run.index)
-	_start_room(_run.index)
+	var target := _run.make_room(_run.index)
+	_run.rooms[_run.index] = target
+	if _run.is_campaign():
+		await _before_boss()
+	await _start_room(_run.index)
 
 func admin_charge_ults() -> void:
 	if _ended:
@@ -1556,44 +1777,65 @@ func _discard_from_hand(v: CardView) -> void:
 
 const AFTER_RUN_FLAG := "pending_after_run"
 
-## Диалог типа "boss_victory" (data/dialogues/story/fufu_claim.json и т.п.), если доступен.
-## Играется поверх боя, экран победы показывается после него.
-func _play_boss_victory_dialogue() -> void:
-	if StoryDialogueDB_ == null or DialogueManager_ == null:
-		return
-	var d := StoryDialogueDB_.pick_dialogue_of_type("boss_victory")
+## VN прерывает переход, пока игрок не закончит диалог. Повторные приветствия
+## выбираются отдельно и не заменяют первое знакомство.
+func _play_story(d: Dictionary) -> bool:
 	if d.is_empty():
-		return
+		return false
 	var lines := StoryDialogueDB_.resolve_lines(d)
 	if lines.is_empty():
-		return
-	await _wait(0.6)
-	_clear_hand_views()
+		return false
 	_set_battle_ui(false)
-	var state := {"done": false}
-	DialogueManager_.show_sequence(lines, func() -> void: state["done"] = true)
-	while not state["done"]:
-		await get_tree().process_frame
-	if StoryState_ != null:
-		StoryState_.mark_dialogue_seen(String(d.get("id", "")))
+	await _show_lines_and_wait(lines)
+	StoryState_.mark_dialogue_seen(String(d.get("id", "")))
 	StoryDialogueDB_.apply_effects(d.get("on_finish", {}))
+	return true
+
+func _first_meeting_pending(id: String) -> bool:
+	# Учитываем прохождения из предыдущих сборок.
+	return not UnitRoster_.boss_defeated(id) and not StoryState_.has_seen_dialogue("elite_intro_" + id) \
+		and not StoryState_.has_seen_dialogue("boss_meet_" + id)
+
+func _play_first_meeting(id: String) -> bool:
+	if not _first_meeting_pending(id):
+		return false
+	return await _play_story(StoryDialogueDB_.pick_npc_dialogue(id, "boss_meet"))
+
+func _before_boss() -> void:
+	var id := _run.boss_character_id()
+	if _first_meeting_pending(id):
+		await _play_story(StoryDialogueDB_.pick_npc_dialogue(id, "boss_before"))
 
 func _finish_run(victory: bool, is_draw: bool) -> void:
 	_set_discard_left(0)
 	_ended = true
+	_in_combat = false
 	_busy = true
 	_end_victory = victory
 	_refresh_all_actors()
-	if victory:
+	var room := _run.room(_room_index)
+	if victory and _tutorial == null:
+		DungRun.rooms_cleared = _room_index + 1
+	if victory and room.kind not in ["event", "story"]:
 		_stats.battles_won += 1
+	var outcome := "on_victory" if victory else ("on_draw" if is_draw else "on_defeat")
+	await _scenario_action(room.get("scripted", {}), "on_clear" if victory else outcome)
+	await _scenario_action(_run.scenario.definition, outcome)
 	if _tutorial == null:
 		_count_run_stats(victory, is_draw)
 	var boss_win := victory and String(_run.room(_room_index).get("kind", "")) == "boss"
-	if boss_win and UnitRoster_ != null:
-		UnitRoster_.unlock_boss_once(CardRun.BOSS_ID)
-	# Сцена после победы над боссом — до экрана победы (тип "boss_victory", например fufu_claim).
-	if boss_win and _tutorial == null:
-		await _play_boss_victory_dialogue()
+	if boss_win and _tutorial == null and _run.is_campaign() and UnitRoster_ != null:
+		var boss_id := _run.boss_character_id()
+		var first_win := not UnitRoster_.boss_defeated(boss_id)
+		var recruited := not UnitRoster_.has_unit(boss_id)
+		UnitRoster_.unlock_boss_once(boss_id)
+		DungRun.complete_layer(_run.layer)
+		if recruited:
+			_captured_lines.append("%s — теперь в отряде!" % StoryDialogueDB_.get_character_name(boss_id))
+		if first_win:
+			await _wait(0.6)
+			_clear_hand_views()
+			await _play_story(StoryDialogueDB_.pick_npc_dialogue(boss_id, "boss_victory"))
 	var level_before := maxi(1, DungRun.party_level)
 	var xp_before := int(DungRun.xp)
 	# Поражение без опыта — в копилку доступа к админ-панелям (AdminAccess).
@@ -1617,7 +1859,7 @@ func _finish_run(victory: bool, is_draw: bool) -> void:
 
 ## Общая статистика сохранения (GameStats, окно «Статистика» в паузе) — итоги этого забега.
 func _count_run_stats(victory: bool, is_draw: bool) -> void:
-	if victory and String(_run.room(_room_index).get("kind", "")) == "boss":
+	if victory and not _run.endless:
 		GameStats.add(GameStats.RUNS_WON)
 	elif not victory and not is_draw:
 		GameStats.add(GameStats.RUNS_LOST)
@@ -1629,7 +1871,7 @@ func _count_run_stats(victory: bool, is_draw: bool) -> void:
 		var n := int(_stats.kills_by_enemy[id])
 		GameStats.add(GameStats.ENEMIES, n)
 		var def := EnemyDefs.get_def(String(id))
-		if def != null and def.is_boss():
+		if def != null and (def.is_boss() or (_run.is_campaign() and victory and String(id) == _run.boss_enemy_id())):
 			GameStats.add(GameStats.BOSSES, n)
 
 ## Бесконечный забег закончился: записать рекорд (EndlessRun.submit) — строка для итога.
@@ -1806,10 +2048,11 @@ func _auto_play_charmed() -> void:
 				v.play_and_free()
 			_layout_hand(true)
 			_refresh_pile_buttons()
-			CardActorFx.hop(_find_actor(hero))
 			if not targets.is_empty():
-				_stats.on_card_played(v.card, false)
-				_combat.play_card(v.card, hero, targets, true)
+				var spell := v.card
+				await _card_strike(spell, hero, targets, true)
+				_stats.on_card_played(spell, false)
+				_combat.play_card(spell, hero, targets, true)
 			_refresh_all_actors()
 			_refresh_energy()
 			await _wait(0.55)
@@ -1865,6 +2108,7 @@ func enemy_summon(ids: Array, hp: int, near: Unit) -> Array[Unit]:
 		if idx < 0:
 			break
 		var u := def.make_unit(_run.floor_no, _run.rng, hp, _run.power_mult(_room_index))
+		_apply_layer_enemy_balance(u, _run.room(_room_index), hp)
 		var slot := _right_world_slots[idx]
 		if idx < right_team.size():
 			var old := right_team[idx]
@@ -1921,6 +2165,8 @@ func enemy_reroll(u: Unit) -> void:
 # --- Ультимейты --------------------------------------------------------------
 
 func _on_ult_pressed(btn: UltButton) -> void:
+	if _tutorial != null and not _tutorial.can_ult():
+		return
 	if not _can_act():
 		return
 	var hero := btn.unit
@@ -1936,6 +2182,8 @@ func _on_ult_pressed(btn: UltButton) -> void:
 	if targets.is_empty():
 		return
 
+	if _tutorial != null:
+		_tutorial.wait_for_animation()
 	_ults.spend(hero.data.id)
 	_refresh_all_actors()
 	var splash_tex := CardUltSplash.splash_for(hero.data)
@@ -1953,13 +2201,18 @@ func _on_ult_pressed(btn: UltButton) -> void:
 	else:
 		CardActorFx.show_banner(hud, "%s — %s" % [hero.data.display_name, ult.title], ult.color.lightened(0.45))
 	_float_stack.clear()
-	CardActorFx.hop(_find_actor(hero), ULT_HOP_HEIGHT)
+	_busy = true
+	await _card_strike(ult, hero, targets)
 	banter("ult", {"actor": hero.data.id, "card": ult.id, "card_kind": "ult", "card_cost": ult.cost})
 	_stats.on_card_played(ult, true)
 	_relics.before_card(ult)
 	_combat.play_card(ult, hero, targets)
 	_relics.after_card(_combat, ult)
+	_busy = false
 	_refresh_all_actors()
+	if _tutorial != null:
+		await _tutorial_ambush(hero)
+		return
 	_check_end()
 
 func _ult_targets(ult: CardInstance, hero: Unit) -> Array[Unit]:
@@ -2031,7 +2284,10 @@ func refresh_run_hud() -> void:
 	if _buff_bar != null and _relics != null:
 		var all := _buff_entries()
 		_potion_bar.set_entries(all.filter(func(d: Dictionary) -> bool: return bool(d.get("potion", false))))
-		_buff_bar.set_entries(all.filter(func(d: Dictionary) -> bool: return not bool(d.get("potion", false))))
+		var effects := all.filter(func(d: Dictionary) -> bool: return not bool(d.get("potion", false)))
+		_buff_bar.set_entries(effects)
+		if _tutorial == null:
+			_flights.globals(effects)
 
 # --- Приманка ----------------------------------------------------------------
 
@@ -2043,6 +2299,9 @@ func _on_lure_kill(u: Unit) -> void:
 	var char_id := def.char_id if def != null else ""
 	if char_id == "" or CharDB.get_by_id(char_id) == null:
 		_float_for(u, "Слизни не ловятся", CardCombat.COL_STATUS, 26)
+		return
+	if _run.room().has("scripted") and not UnitRoster_.has_unit(char_id):
+		_float_for(u, "Её пока не поймать…", CardCombat.COL_STATUS, 26)
 		return
 	if def.is_boss() and not UnitRoster_.boss_defeated(char_id):
 		_float_for(u, "Её пока не поймать…", CardCombat.COL_STATUS, 26)
@@ -2208,6 +2467,7 @@ func _apply_potion(pid: String) -> void:
 			_energy += POTION_ENERGY
 			_refresh_energy()
 		"battle_potion":
+			_flights.seen.erase(CardRelics.RAGE)
 			_relics.rage_active = true
 	_refresh_all_actors()
 	refresh_run_hud()
@@ -2250,6 +2510,7 @@ func _set_battle_ui(on: bool) -> void:
 
 ## Лагерь: враги убраны, герои стоят и болтают.
 func _enter_camp() -> void:
+	_in_combat = false
 	_busy = true
 	_set_battle_ui(false)
 	for slot in _right_world_slots:
@@ -2299,6 +2560,12 @@ const ELITE_GREET_TYPE := "elite_greet"
 func _play_elite_intro(room: Dictionary) -> void:
 	_set_battle_ui(false)
 	await _elite_prelude.play(room)
+	if _run.is_campaign() and room.kind == "boss":
+		var id := _run.boss_character_id()
+		if await _play_first_meeting(id):
+			StoryState_.add_counter("elite_met_" + id, 1)
+			_set_battle_ui(true)
+			return
 	if StoryDialogueDB_ != null and StoryState_ != null and DialogueManager_ != null:
 		for e in room.get("enemies", []):
 			var girl := String(e).trim_suffix("_enemy")
@@ -2316,15 +2583,18 @@ func _play_elite_intro(room: Dictionary) -> void:
 			break
 	_set_battle_ui(true)
 
-## Вход в комнату босса — VN-приветствие (data/dialogues/story/boss_intro.json: boss_intro_<id>).
-## Каждый раз, перед боем.
+## Встреча с Фуфу. Повторные приветствия — boss_intro_<id>.
 func _play_boss_intro(room: Dictionary) -> void:
 	if StoryDialogueDB_ == null or DialogueManager_ == null or _run.endless:
 		return   ## в бесконечном забеге босс без приветствия
 	var enemies: Array = room.get("enemies", [])
 	if enemies.is_empty():
 		return
-	var d := StoryDialogueDB_.get_dialogue("boss_intro_" + String(enemies[0]))
+	var id := _run.boss_character_id()
+	if await _play_first_meeting(id):
+		_set_battle_ui(true)
+		return
+	var d := StoryDialogueDB_.get_dialogue("boss_intro_" + id)
 	if d.is_empty():
 		return
 	StoryDialogueDB_.party_size_override = _combat.alive_heroes().size()
@@ -2395,6 +2665,7 @@ func _finish_quest_room(room: Dictionary) -> void:
 	_captured_lines.append("Воин найден! Он присоединится к отряду дома.")
 
 func _on_room_cleared() -> void:
+	_in_combat = false
 	banter("victory")
 	await _wait(0.8)
 	_clear_hand_views()
@@ -2422,12 +2693,20 @@ func _show_loot() -> void:
 	await _wait(0.3)
 
 func _choose_path_and_go() -> void:
+	if _run.is_last():
+		await _finish_run(true, false)
+		return
+	DungRun.rooms_cleared = _room_index + 1
+	await _scenario_action(_run.room().get("scripted", {}), "on_clear")
 	_run.prepare_choices()
 	if _run.pending_choices.is_empty():
-		if UnitRoster_ != null:
-			UnitRoster_.unlock_boss_once(CardRun.BOSS_ID)
-		_finish_run(true, false)
+		push_error("CardRun: нет доступных комнат до конца маршрута")
+		await _finish_run(false, true)
 		return
+	# Подход к двери, ещё в лагере, до появления карты и до спавна босса.
+	if _run.is_campaign() and _run.pending_choices.size() == 1 and _run.pending_choices[0].kind == "boss":
+		_banter.stop()
+		await _before_boss()
 	# Выбор комнаты — картами в руке (колода комнат: CardRun.ROOM_DECK).
 	var popup := RoomCardHand.new()
 	_ui_add(popup)
@@ -2455,7 +2734,7 @@ func _start_event_room(room: Dictionary) -> void:
 		var chest := _spawn_chest_prop()
 		await chest.clicked
 		chest.vanish()
-		if _run.rng.randf() < MIMIC_CHANCE:
+		if not room.has("scripted") and _run.rng.randf() < MIMIC_CHANCE:
 			room["kind"] = "battle"
 			room["enemies"] = [EnemyDefs.MIMIC_ID]
 			room["mimic"] = true
@@ -2568,6 +2847,7 @@ func run_add_card(card_id: String) -> void:
 	_run.bonus_cards.append(card_id)
 
 func run_take_statue(variant: String) -> void:
+	_flights.seen.erase(CardRelics.STATUE_WHITE if variant == "white" else CardRelics.STATUE_BLACK)
 	if variant == "white":
 		_run.white_charges += CardRelics.STATUE_ROOMS
 	else:
@@ -2662,30 +2942,51 @@ func run_roll_chest(chest_room: Dictionary) -> String:
 
 # --- Обучение (CardTutorial) -------------------------------------------------
 
-## Ход слизня в обучении: один удар, который ведьмочка не переживает. Потом — в хаб к Рикке.
-func _tutorial_enemy_turn() -> void:
-	_tutorial.on_turn_ended()
-	await _wait(0.4)
-	var slime := _combat.front_enemy()
-	var witch: Unit = null
-	for u in _combat.alive_heroes():
-		witch = u
-		break
-	if slime != null and witch != null:
-		var a := _find_actor(slime)
-		if a != null:
-			a.play_attack_bounce(-1)
-		_combat.deal_damage(slime, witch, witch.hp + _combat.shield_of(witch) + 999, false)
+## Намерение и удар используют один и тот же EnemyMove. Урон в прологе
+## задаётся явно, независимо от множителей сложности обычного забега.
+func _tutorial_intents(damage: int) -> void:
+	_combat.intents.clear()
+	for slime in _combat.alive_enemies():
+		var slap := EnemyMove.new("slap", "Шлепок")
+		slap.damage = damage
+		slime.ai["pow"] = 1.0 / maxf(0.001, CardBalance.enemy_power_mult)
+		_combat.intents[slime] = slap
+
+## После ульты не заканчиваем забег. Три шлёпыша занимают освободившиеся
+## места, затем по очереди бьют Ведьмочку за одну вражескую фазу.
+func _tutorial_ambush(witch: Unit) -> void:
+	_busy = true
+	# Страховка на случай будущих изменений урона горения.
+	var survivor := _combat.front_enemy()
+	if survivor != null:
+		_combat.apply_damage(survivor, survivor.hp)
+	_set_battle_ui(false)
+	await _wait(0.85)
+	var scene := StoryDialogueDB_.get_dialogue(CardTutorial.AMBUSH_DIALOGUE)
+	await _show_lines_and_wait(StoryDialogueDB_.resolve_lines(scene))
+	if _ended or not is_inside_tree():
+		return
+	_combat.end_player_turn()
+	_combat.enemy_phase = true
+	var slimes := enemy_summon([CardTutorial.ENEMY_ID, CardTutorial.ENEMY_ID, CardTutorial.ENEMY_ID], 0, null)
+	var hp_left := witch.hp + _combat.shield_of(witch)
+	_tutorial_intents(ceili(float(hp_left) / slimes.size()))
+	_refresh_all_actors()
+	await _wait(0.63)
+	await _cine.turn_zoom(true)
+	for slime in slimes:
+		_float_stack.clear()
+		await _enemy_strike(slime, _combat.intents[slime])
+		slime.enemy_def.act(_api, slime, _combat.intents[slime])
+		_combat.intents.erase(slime)
 		_refresh_all_actors()
-	await _wait(0.9)
+		await _wait(0.52)
+	await _cine.turn_zoom(false)
 	_ended = true
 	_tutorial.finish()
 
 func tutorial_hand_views() -> Array[CardView]:
 	return _hand_views
-
-func tutorial_actor_rect(actor: BattleActor) -> Rect2:
-	return _actor_hit_rect(actor).grow(-20.0)
 
 func tutorial_ult_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []

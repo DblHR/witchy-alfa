@@ -89,6 +89,7 @@ func _make_slot(d: Dictionary) -> Control:
 	var potion := bool(d.get("potion", false))
 	var empty := bool(d.get("empty", false))
 	var slot := Panel.new()
+	slot.set_meta("buff_key", d.get("key", ""))
 	slot.custom_minimum_size = icon_size
 	slot.mouse_filter = Control.MOUSE_FILTER_STOP
 	if potion and not empty:

@@ -19,6 +19,22 @@ const BOSS_ID := "fufu"
 ## Этаж забега. Пока есть только 1-й (слизни); от этажа — сила врагов и потолок уровня.
 const FLOOR := 1
 
+const LAYER_ROOMS := {1: Vector2i(5, 6), 2: Vector2i(6, 8), 3: Vector2i(8, 10)}
+const LAYER_BOSSES := {1: "aki_enemy", 2: "luisa_enemy", 3: "fufu"}
+# Вес предложений, а не гарантированная доля выбранных игроком комнат.
+const LAYER_ROOM_DECKS := {
+	1: {"battle": 13, "elite": 0, "chest": 2, "noctris": 2, "shop": 1, "statue_white": 1, "statue_black": 1},
+	2: {"battle": 12, "elite": 2, "chest": 2, "noctris": 1, "shop": 1, "statue_white": 1, "statue_black": 1},
+	3: {"battle": 11, "elite": 4, "chest": 1, "noctris": 1, "shop": 1, "statue_white": 1, "statue_black": 1},
+}
+var layer: int = 1
+
+func boss_enemy_id() -> String:
+	return BOSS_ID if endless else String(LAYER_BOSSES.get(layer, BOSS_ID))
+
+func boss_character_id() -> String:
+	return boss_enemy_id().trim_suffix("_enemy")
+
 ## Шансы (как в старом забеге): 70% бой, 30% ивент; ивенты поровну.
 const BATTLE_CHANCE := 0.70
 const EVENT_WEIGHTS := {"chest": 25, "statue": 25, "shop": 25, "noctris": 25}
@@ -77,14 +93,28 @@ var black_charges: int = 0   ## +урон картам в бою
 
 ## Бесконечный забег (EndlessRun, data/battle/endless.json): комнаты добавляются по ходу, босс — не последняя комната.
 var endless := false
+var scenario: RunScenario
 
-func _init(run_seed: int = -1, endless_mode: bool = false) -> void:
+func is_campaign() -> bool:
+	return not endless and scenario.definition.is_empty()
+
+func _init(run_seed: int = -1, endless_mode: bool = false, route: Dictionary = {}) -> void:
 	if run_seed < 0:
 		rng.randomize()
 	else:
 		rng.seed = run_seed
 	endless = endless_mode
-	var total := 1 if endless else rng.randi_range(MIN_ROOMS, MAX_ROOMS)
+	scenario = RunScenario.new(route if not endless and RunScenario.valid_route(route) else {})
+	if not scenario.definition.is_empty():
+		layer = int(route.get("layer", 1))
+		for _i in route.rooms.size():
+			rooms.append({})
+		rooms[0] = scenario.options_at(0, layer)[0]
+		return
+	if not endless and DungRun != null:
+		layer = clampi(DungRun.selected_layer, 1, DungRun.unlocked_layer)
+	var bounds: Vector2i = LAYER_ROOMS[layer]
+	var total := 1 if endless else rng.randi_range(bounds.x, bounds.y)
 	rooms.clear()
 	for i in range(total):
 		rooms.append({})
@@ -92,13 +122,14 @@ func _init(run_seed: int = -1, endless_mode: bool = false) -> void:
 	index = 0
 	# Карты ещё не открытых ивентов (лавка, медсестра до воина) в колоду не кладём.
 	var events := unlocked_events()
-	for kind in ROOM_DECK:
+	var room_weights: Dictionary = ROOM_DECK if endless else LAYER_ROOM_DECKS[layer]
+	for kind in room_weights:
 		var event_id := "statue" if String(kind).begins_with("statue") else String(kind)
 		if EVENT_WEIGHTS.has(event_id) and not events.has(event_id):
 			continue
 		if endless and kind == "elite":
 			continue   ## в бесконечном забеге элита — каждая N-я комната, не из колоды
-		for _k in range(int(ROOM_DECK[kind])):
+		for _k in range(int(room_weights[kind])):
 			room_deck.append(String(kind))
 
 ## Сколько комнат в забеге. В бесконечном — до ближайшего босса включительно (для полоски «N / M»).
@@ -137,7 +168,10 @@ func make_room(i: int) -> Dictionary:
 		var fixed := _endless_fixed_room(i + 1)
 		return fixed if not fixed.is_empty() else _battle_room(i, n)
 	if i == n - 1:
-		return {"kind": "boss", "event": "", "boss": true, "enemies": [EnemyDefs.FLOOR1_BOSS], "used": false}
+		var boss_enemies: Array[String] = [boss_enemy_id()]
+		if layer == 1:
+			boss_enemies.assign(["shlep", "shlep", boss_enemy_id()])
+		return {"kind": "boss", "event": "", "boss": true, "enemies": boss_enemies, "used": false}
 	var events := unlocked_events()
 	if i == n - 2:
 		# Перед боссом безопасная комната: лавка или медсестра (что открыто); иначе любая открытая, иначе бой.
@@ -151,9 +185,9 @@ func make_room(i: int) -> Dictionary:
 			return _event_room(_pick_weighted(events))
 		return _battle_room(i, n)
 	if rng.randf() < BATTLE_CHANCE or events.is_empty():
-		if i >= ELITE_FROM_ROOM and _elites < ELITE_MAX and rng.randf() < ELITE_CHANCE:
+		if layer > 1 and i >= ELITE_FROM_ROOM and _elites < ELITE_MAX and rng.randf() < ELITE_CHANCE:
 			_elites += 1
-			return _elite_room()
+			return _elite_room(i)
 		return _battle_room(i, n)
 	return _event_room(_pick_weighted(events))
 
@@ -200,7 +234,13 @@ func _battle_room(i: int, _n: int) -> Dictionary:
 	return {"kind": "battle", "event": "", "boss": false, "enemies": enemies, "used": false}
 
 ## Элита: Аки или Луиса и слизень перед ней.
-func _elite_room() -> Dictionary:
+func _elite_room(i: int = -1) -> Dictionary:
+	if not endless:
+		var room_data := _battle_room(index + 1 if i < 0 else i, rooms.size())
+		room_data["kind"] = "elite"
+		room_data["enhanced"] = true
+		return room_data
+	# Старый состав элиты в бесконечном режиме.
 	var girl := String(EnemyDefs.FLOOR1_A[rng.randi_range(0, EnemyDefs.FLOOR1_A.size() - 1)])
 	var front := "shlep" if rng.randf() < 0.5 else "acid"
 	return {"kind": "elite", "event": "", "boss": false, "enemies": [front, girl], "used": false}
@@ -224,6 +264,10 @@ func _event_room(event_id: String) -> Dictionary:
 func prepare_choices() -> void:
 	pending_choices.clear()
 	var next_i := index + 1
+	if not scenario.definition.is_empty():
+		if next_i < rooms.size():
+			pending_choices.assign(scenario.options_at(next_i, layer))
+		return
 	if endless:
 		while rooms.size() <= next_i:
 			rooms.append({})
@@ -244,9 +288,14 @@ func prepare_choices() -> void:
 		pending_choices.append(make_room(next_i))
 		_add_extra_nurse()
 		return
-	if not endless and not quest_placed and quest_due() and (next_i >= QUEST_FORCE_ROOM or rng.randf() < QUEST_ROOM_CHANCE):
+	if not endless and not quest_placed and quest_due() and (next_i >= mini(QUEST_FORCE_ROOM, n - 3) or rng.randf() < QUEST_ROOM_CHANCE):
 		quest_placed = true
 		pending_choices.append(quest_room())
+		return
+	# Сюжетная встреча может заменить только обычное предложение, после квеста Воина.
+	var extra := scenario.options_at(next_i, layer)
+	if not extra.is_empty() and bool(extra[0].scripted.get("forced", false)):
+		pending_choices.assign(extra)
 		return
 	var count := rng.randi_range(2, 3)
 	# Тасуем копию колоды и берём сверху подходящие карты (сами карты остаются в колоде до выбора).
@@ -270,10 +319,10 @@ func prepare_choices() -> void:
 				room = _battle_room(next_i, n)
 			"elite":
 				# Элита — не раньше своей комнаты, не больше ELITE_MAX за забег, одна в раздаче.
-				if next_i < ELITE_FROM_ROOM or _elites >= ELITE_MAX or elite_in_hand:
+				if layer == 1 or next_i < ELITE_FROM_ROOM or _elites >= ELITE_MAX or elite_in_hand:
 					continue
 				elite_in_hand = true
-				room = _elite_room()
+				room = _elite_room(next_i)
 			_:
 				var event_id := "statue" if card.begins_with("statue") else card
 				# Ивентов в раздаче — не больше, чем «все, кроме одной»; одинаковые не повторяются.
@@ -289,6 +338,8 @@ func prepare_choices() -> void:
 	# Колода не дала нужного числа карт (кончились бои) — добираем обычными боями.
 	while pending_choices.size() < count:
 		pending_choices.append(_battle_room(next_i, n))
+	if not extra.is_empty():
+		pending_choices.append(extra[0])
 	_add_extra_nurse()
 
 ## Бесконечный забег: обязательная комната без выбора — первые бои, элита, босс и медсестра
@@ -363,7 +414,8 @@ static func enemy_list(r: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for k in order:
 		var n := int(counts[k])
-		parts.append(EnemyDefs.title_of(k) + ("" if n == 1 else " ×%d" % n))
+		var prefix := "Усиленный: " if bool(r.get("enhanced", false)) else ""
+		parts.append(prefix + EnemyDefs.title_of(k) + ("" if n == 1 else " ×%d" % n))
 	return "\n".join(parts)
 
 static func event_name(event_id: String, variant: String = "") -> String:
@@ -375,20 +427,25 @@ static func event_name(event_id: String, variant: String = "") -> String:
 	return "Событие"
 
 static func room_title(r: Dictionary) -> String:
+	if r.has("scripted") and r.scripted.has("title"):
+		return String(r.scripted.title)
 	match String(r.get("kind", "")):
 		"battle": return "Бой"
 		"elite": return "Элита"
 		"boss": return "Босс"
+		"story": return "Встреча"
 		"quest": return "???"
 		"event": return event_name(String(r.get("event", "")), String(r.get("variant", "")))
 	return "?"
 
 static func room_hint(r: Dictionary) -> String:
+	if r.has("scripted") and r.scripted.has("hint"):
+		return String(r.scripted.hint)
 	match String(r.get("kind", "")):
 		"battle", "elite":
 			return enemy_list(r)
 		"boss":
-			return "Финал забега:\n" + enemy_list(r)
+			return enemy_list(r) if r.has("scripted") else "Финал забега:\n" + enemy_list(r)
 		"quest":
 			return "Кто-то зовёт\nна помощь…"
 		"event":

@@ -1,0 +1,23 @@
+{"dialogues": [
+{
+  "id": "fufu_arrival",
+  "npc": "fufu",
+  "type": "after_run",
+  "once": true,
+  "priority": 100,
+  "conditions": {
+    "has_unit": "fufu"
+  },
+  "lines": [
+    {"speaker": "witch", "text": "Фуфу, ты ведь здесь за главную, ты знаешь всё вокруг?"},
+    {"speaker": "fufu", "text": "Ну да…"},
+    {"speaker": "witch", "text": "Я точно знаю, что где-то здесь должен быть проход в подземелье. Как его найти?", "emotion": "confusion"},
+    {"speaker": "fufu", "text": "Не понимаю о чём ты…"},
+    {"speaker": "warrior", "text": "Да она врёт!", "emotion": "confusion"},
+    {"speaker": "witch", "text": "Тише ты… Нам правда нужно, Фуфу!"},
+    {"speaker": "fufu", "text": "Нет никакого прохода. Я его не находила. Не понимаю о чём вы."},
+    {"speaker": "witch", "text": "Эх… Придётся искать самим.", "emotion": "confusion"},
+    {"speaker": "fufu", "text": "А пока вы ищете… Не хотите поиграть?"}
+  ]
+}
+]}

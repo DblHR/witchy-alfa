@@ -1,10 +1,7 @@
 class_name CardTutorial
 extends Control
-## Обучение (один раз, после пролога «Новой игры»): бой ведьмочки с обычным слизнем.
-## Подсказки по очереди подсвечивают части экрана, потом игрок сам разыгрывает карты
-## и завершает ход — слизень побеждает ведьмочку, дальше в хабе диалог с Риккой.
-##
-## Тексты подсказок — в STEPS ниже. Реплики (вступление и Рикка после боя) — data/dialogues/story/tutorial.json.
+## Пролог. Переходы между этапами зависят от действий игрока.
+## Обычные карты и ульта используют боевые эффекты и стоимость из ресурсов.
 
 ## Выставляет пролог перед переходом в бой; бой проверяет и сбрасывает.
 static var requested := false
@@ -12,32 +9,40 @@ static var requested := false
 const INTRO_DIALOGUE := "tutorial_intro"
 const SLIME_PORTRAIT := "res://assets/enemies/slimes/slime_blue.png"   ## шлёпыш — синий
 const ENEMY_ID := "shlep"
-const ENEMY_HP := 260
+# Максимум до ульты — 103 урона. С ультой даже при раннем касании — от 158.
+const ENEMY_HP := 135
+const AMBUSH_DIALOGUE := "tutorial_ambush"
+const PLAY_RECT := Rect2(706, 386, 508, 292)
+const SPELLS := ["witch_spark", "witch_fan", "witch_rain"]
 ## Флаг для хаба: после обучения показать диалог Рикки.
 const RIKKA_FLAG := "pending_tutorial_rikka"
 const RIKKA_DIALOGUE := "tutorial_rikka_after"
 
-## target — что подсвечивать (см. _target_rects), panel — центр окна подсказки (экран 1920×1080).
-const STEPS := [
-	{"target": "hand", "panel": Vector2(960, 560),
-		"text": "Это твоя рука. Здесь карты, которые можно разыграть в этот ход."},
-	{"target": "hand_enemy", "panel": Vector2(700, 330),
-		"text": "Карты атаки перетаскивают на противника. Карты защиты и поддержки — на своих."},
-	{"target": "card", "panel": Vector2(960, 560),
-		"text": "Каждая карта стоит энергию — число в её углу."},
-	{"target": "energy", "panel": Vector2(960, 600),
-		"text": "Энергия ограничена: каждый ход её столько, сколько показано здесь. Не хватает — карту не разыграть."},
-	{"target": "discard", "panel": Vector2(1460, 640),
-		"text": "В конце хода все неразыгранные карты уходят в стопку сброса."},
-	{"target": "deck", "panel": Vector2(470, 700),
-		"text": "Это стопка добора. Когда в ней заканчиваются карты, стопка сброса перемешивается и становится новой стопкой добора."},
-	{"target": "card_kinds", "panel": Vector2(960, 560),
-		"text": "Колода состоит из общих карт-филлеров и карт-умений персонажей."},
-	{"target": "ult", "panel": Vector2(560, 520),
-		"text": "Каждая разыгранная карта персонажа копит заряд его ульты. Полную ульту можно разыграть бесплатно, но она потратит все заряды."},
-	{"target": "play", "panel": Vector2(960, 330), "free": true,
-		"text": "Теперь самостоятельно: разыграй карты по слизню и заверши ход."},
-]
+enum Step { WAIT, HAND, FILLERS, END_FIRST, COST, ENERGY, SPELLS, END_SECOND, LAST_HAND, ULT }
+
+const TIPS := {
+	Step.HAND: "Это твоя рука. Здесь карты, которые можно разыграть в этот ход.",
+	Step.FILLERS: "Перетащи все три карты в подсвеченную область в центре экрана. Щит защитит Ведьмочку.",
+	Step.END_FIRST: "Все карты сыграны. Нажми «Завершить ход», чтобы увидеть ответ слизня.",
+	Step.COST: "А вот и заклинания Ведьмочки! Число в левом верхнем углу показывает, сколько энергии стоит карта.",
+	Step.ENERGY: "В начале хода энергия восстанавливается. Сейчас у тебя 3 единицы, а на все три карты нужно 4.",
+	Step.SPELLS: "Разыграй две карты. Поцелуй и танец поджигают слизня, а касание усиливает горение.",
+	Step.END_SECOND: "На последнюю карту не хватает энергии. Заверши ход — она уйдёт в сброс.",
+	Step.LAST_HAND: "На этот ход у тебя 5 энергии. Разыграй все четыре заклинания!",
+	Step.ULT: "Карты Ведьмочки зарядили её ульту! Нажми на портрет слева. Для ульты энергия не нужна."
+}
+
+static func cards_for_turn(turn: int, witch: Unit) -> Array[CardInstance]:
+	if turn == 1:
+		return CardLibrary.filler_cards(2, 1)
+	var cards: Array[CardInstance] = []
+	for id in SPELLS:
+		cards.append(CardLibrary.card_by_id(id, witch))
+	# На втором ходу хватает энергии на любые две карты из трёх.
+	# На третьем ещё четыре карты (1 + 1 + 2 + 1) доводят заряд до шести.
+	if turn == 3:
+		cards.append(CardLibrary.card_by_id("witch_spark", witch))
+	return cards
 
 const DIM := Color(0.02, 0.0, 0.05, 0.62)
 const HOLE_PAD := 14.0
@@ -76,7 +81,7 @@ void fragment() {
 signal finished
 
 var battle: CardBattle
-var _step := -1
+var _step := Step.WAIT
 var _dim: ColorRect
 var _mat: ShaderMaterial
 var _panel: PanelContainer
@@ -84,13 +89,13 @@ var _label: Label
 var _next: Button
 var _back: Button
 var _pulse_tween: Tween
+var _fade: Tween
 var _done := false
 var _free_play := false
 
 func setup(p_battle: CardBattle) -> void:
 	battle = p_battle
 	name = "CardTutorial"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	position = Vector2.ZERO
 	size = Vector2(1920, 1080)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -161,8 +166,7 @@ func begin() -> void:
 			await get_tree().create_timer(0.1).timeout
 	if _done:
 		return
-	visible = true
-	_advance()
+	_show_step(Step.HAND)
 
 ## Реплики вступления из tutorial.json; у слизня нет карточки персонажа — берём его спрайт.
 func _intro_lines() -> Array:
@@ -187,31 +191,66 @@ func _gui_input(event: InputEvent) -> void:
 		_advance()
 
 func _advance() -> void:
-	if _step + 1 >= STEPS.size():
-		return
-	_show_step(_step + 1)
+	match _step:
+		Step.HAND: _show_step(Step.FILLERS)
+		Step.COST: _show_step(Step.ENERGY)
+		Step.ENERGY: _show_step(Step.SPELLS)
 
-## На подсказку назад. Через «свободную игру» (где игрок уже разыграл карты) назад не вернуться.
 func _go_back() -> void:
-	var i := _step - 1
-	if i >= 0 and not bool(STEPS[i].get("free", false)):
-		_show_step(i)
+	if _step == Step.ENERGY:
+		_show_step(Step.COST)
 
-func _show_step(i: int) -> void:
-	_step = i
-	var s: Dictionary = STEPS[_step]
-	_free_play = bool(s.get("free", false))
-	# В свободной игре затемнения нет и клики проходят в бой; подсвечены рука и «Завершить ход».
+func can_play_cards() -> bool:
+	return not _done and _step in [Step.FILLERS, Step.SPELLS, Step.LAST_HAND]
+
+func can_end_turn() -> bool:
+	return not _done and _step in [Step.END_FIRST, Step.END_SECOND]
+
+func can_ult() -> bool:
+	return not _done and _step == Step.ULT
+
+func start_turn(turn: int) -> void:
+	match turn:
+		1: await begin()
+		2: _show_step(Step.COST)
+		3: _show_step(Step.LAST_HAND)
+
+func card_played() -> void:
+	var remaining := battle.tutorial_hand_views().size()
+	match _step:
+		Step.FILLERS:
+			if remaining == 0:
+				_show_step(Step.END_FIRST)
+		Step.SPELLS:
+			if remaining == 1:
+				_show_step(Step.END_SECOND)
+		Step.LAST_HAND:
+			if remaining == 0:
+				_show_step(Step.ULT)
+
+func _show_step(step: Step) -> void:
+	if _done:
+		return
+	_step = step
+	visible = true
+	_free_play = can_play_cards() or can_end_turn() or can_ult()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if _free_play else Control.MOUSE_FILTER_STOP
 	_mat.set_shader_parameter("dim_color", Color(DIM, 0.0) if _free_play else DIM)
+	battle.end_turn_button.disabled = not can_end_turn()
 	_next.visible = not _free_play
-	_back.visible = not _free_play and _step > 0 and not bool(STEPS[_step - 1].get("free", false))
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE if _free_play else Control.MOUSE_FILTER_STOP
-	_label.text = String(s.get("text", ""))
-	_set_holes(_target_rects(String(s.get("target", ""))))
-	_place_panel(s.get("panel", Vector2(960, 540)))
+	_back.visible = step == Step.ENERGY
+	_panel.mouse_filter = mouse_filter
+	_label.text = TIPS[step]
+	var center := Vector2(960, 242) if _free_play else Vector2(960, 520)
+	if can_ult():
+		center = Vector2(545, 340)
+	_set_holes(_target_rects())
+	_place_panel(center)
+	if _fade != null:
+		_fade.kill()
 	_panel.modulate.a = 0.0
-	create_tween().tween_property(_panel, "modulate:a", 1.0, 0.2)
+	_fade = create_tween()
+	_fade.tween_property(_panel, "modulate:a", 1.0, 0.16)
 
 func _place_panel(center: Vector2) -> void:
 	_panel.reset_size()
@@ -220,35 +259,22 @@ func _place_panel(center: Vector2) -> void:
 	_panel.position = (center - sz * 0.5).clamp(Vector2(16, 16), size - sz - Vector2(16, 16))
 
 ## Прямоугольники подсветки (координаты экрана 1920×1080).
-func _target_rects(target: String) -> Array[Rect2]:
+func _target_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	var hand := _hand_rect()
-	match target:
-		"hand":
-			out.append(hand)
-		"hand_enemy":
-			out.append(hand)
-			out.append_array(_enemy_rects())
-		"card":
-			var v := _first_card(false)
-			if v != null:
-				out.append(v.get_global_rect())
-		"energy":
+	match _step:
+		Step.HAND:
+			out.append(_hand_rect())
+		Step.FILLERS, Step.SPELLS:
+			out.append(PLAY_RECT)
+		Step.COST:
+			for v in battle.tutorial_hand_views():
+				out.append(v.cost_badge_rect())
+		Step.ENERGY, Step.LAST_HAND:
 			out.append(battle.energy_orb.get_global_rect())
-		"discard":
-			out.append(battle.discard_button.get_global_rect())
-		"deck":
-			out.append(battle.deck_button.get_global_rect())
-		"card_kinds":
-			for owned in [false, true]:
-				var v2 := _first_card(true, owned)
-				if v2 != null:
-					out.append(v2.get_global_rect())
-		"ult":
-			out.append_array(battle.tutorial_ult_rects())
-		"play":
-			out.append(hand)
+		Step.END_FIRST, Step.END_SECOND:
 			out.append(battle.end_turn_button.get_global_rect())
+		Step.ULT:
+			out.append_array(battle.tutorial_ult_rects())
 	return out
 
 func _hand_rect() -> Rect2:
@@ -259,20 +285,6 @@ func _hand_rect() -> Rect2:
 		r = vr if first else r.merge(vr)
 		first = false
 	return r
-
-func _enemy_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	for a in battle.right_actors:
-		if a != null and is_instance_valid(a):
-			out.append(battle.tutorial_actor_rect(a))
-	return out
-
-## Первая карта руки; by_kind — искать карту персонажа (owned) или общую (не owned).
-func _first_card(by_kind: bool, owned: bool = false) -> CardView:
-	for v in battle.tutorial_hand_views():
-		if not by_kind or (v.card.owner_id != "") == owned:
-			return v
-	return null
 
 func _set_holes(rects: Array[Rect2]) -> void:
 	var arr := PackedVector4Array()
@@ -291,13 +303,13 @@ func _set_holes(rects: Array[Rect2]) -> void:
 func _set_pulse(v: float) -> void:
 	_mat.set_shader_parameter("pulse", v)
 
-## Ход завершён: подсказки больше не нужны.
-func on_turn_ended() -> void:
-	_free_play = false
-	create_tween().tween_property(_panel, "modulate:a", 0.0, 0.2)
+func wait_for_animation() -> void:
+	_step = Step.WAIT
+	battle.end_turn_button.disabled = true
+	visible = false
 	_set_holes([])
 
-## Слизень победил (или игрок пропустил обучение): в хаб, там Рикка.
+## Слизни победили (или игрок пропустил обучение): в хаб, там Рикка.
 func finish(fade: bool = true) -> void:
 	if _done:
 		return

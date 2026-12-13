@@ -154,6 +154,22 @@ func _ui_nodes() -> Array:
 			out.append(n)
 	return out
 
+## Лёгкое приближение для обычного хода. HUD и полосы остаются на месте.
+func turn_zoom(on: bool) -> void:
+	if _focused or _camera.enabled == on:
+		return
+	if on:
+		_camera.enabled = true
+		_camera.make_current()
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var center := SCREEN * 0.5
+	tw.tween_property(_camera, "position", center + (Vector2(20, -12) if on else Vector2.ZERO), 0.22)
+	tw.tween_property(_camera, "zoom", Vector2.ONE * (1.085 if on else 1.0), 0.22)
+	await tw.finished
+	if not on:
+		_camera.force_update_scroll()
+		_camera.enabled = false
+
 func _focus(actor: BattleActor) -> void:
 	await _focus_on(actor, _cam("zoom", 1.45))
 
@@ -197,7 +213,7 @@ func _clamp_center(p: Vector2, zoom: float) -> Vector2:
 # --- Анимации -----------------------------------------------------------------------
 
 func _wait(sec: float) -> void:
-	await get_tree().create_timer(maxf(0.01, sec)).timeout
+	await get_tree().create_timer(maxf(0.01, sec), false).timeout
 
 ## Развернуться спиной / обратно: картинка сплющивается до полоски и раскрывается отражённой.
 func _turn(actor: BattleActor, away: bool) -> void:

@@ -98,6 +98,11 @@ func _register_dialogue(entry, path: String) -> void:
 func get_dialogue(dialogue_id: String) -> Dictionary:
 	return dialogues_by_id.get(dialogue_id, {})
 
+## Прямой вызов по id с теми же условиями, что и у случайного диалога.
+func available_dialogue(id: String) -> Dictionary:
+	var d := get_dialogue(id)
+	return d if not d.is_empty() and _can_play(d) else {}
+
 func pick_npc_dialogue(npc_id: String, wanted_type: String = "") -> Dictionary:
 	var candidates: Array = []
 	for d in dialogues_by_npc.get(npc_id, []):
@@ -119,7 +124,7 @@ func pick_npc_dialogue(npc_id: String, wanted_type: String = "") -> Dictionary:
 	var total_weight := 0
 	for d in top:
 		total_weight += maxi(1, int(d.get("weight", 1)))
-	var roll := DungRun.rng.randi_range(1, maxi(total_weight, 1)) if DungRun != null else randi_range(1, maxi(total_weight, 1))
+	var roll: int = DungRun.rng.randi_range(1, maxi(total_weight, 1)) if DungRun != null else randi_range(1, maxi(total_weight, 1))
 	var acc := 0
 	for d in top:
 		acc += maxi(1, int(d.get("weight", 1)))
@@ -452,7 +457,7 @@ func get_character_name(character_id: String) -> String:
 	if n != "":
 		return n
 	if CharDB != null:
-		var cd := CharDB.get_by_id(character_id)
+		var cd: CharacterData = CharDB.get_by_id(character_id)
 		if cd != null and cd.display_name != "":
 			return cd.display_name
 	return character_id
@@ -475,7 +480,7 @@ func get_character_portrait(character_id: String, emotion: String = "") -> Textu
 		if event_tex != null:
 			return event_tex
 	if CharDB != null:
-		var cd := CharDB.get_by_id(character_id)
+		var cd: CharacterData = CharDB.get_by_id(character_id)
 		if cd != null:
 			# VN/story dialogues use character cards, not combat sprites.
 			# Combat sprites are sized for the battlefield and look wrong in the VN frame.
@@ -493,7 +498,7 @@ func _can_play(dialogue: Dictionary) -> bool:
 		return false
 	if dialogue.has("chance"):
 		var chance := clampf(float(dialogue.get("chance", 1.0)), 0.0, 1.0)
-		var roll := DungRun.rng.randf() if DungRun != null else randf()
+		var roll: float = DungRun.rng.randf() if DungRun != null else randf()
 		if roll > chance:
 			return false
 	return true

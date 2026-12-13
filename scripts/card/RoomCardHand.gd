@@ -20,6 +20,7 @@ const KIND_COLORS := {
 	"elite": Color(1.0, 0.72, 0.35),
 	"boss": Color(1.0, 0.35, 0.35),
 	"quest": Color(0.85, 0.6, 1.0),
+	"story": Color(0.85, 0.6, 1.0),
 	"event": Color(0.6, 0.95, 0.75),
 }
 
@@ -228,8 +229,8 @@ static func _room_art(room: Dictionary) -> Texture2D:
 		"battle", "elite", "boss":
 			var enemies: Array = room.get("enemies", [])
 			if not enemies.is_empty():
-				# В элите главная — героиня за слизнем, в остальных — передний враг.
-				key = String(enemies[enemies.size() - 1] if String(room.get("kind", "")) == "elite" else enemies[0])
+				# В элите и у босса главная — героиня за слизнями.
+				key = String(enemies[enemies.size() - 1] if String(room.get("kind", "")) in ["elite", "boss"] else enemies[0])
 				if _art_cache.has(key):
 					return _art_cache[key]
 				var def := EnemyDefs.get_def(key)

@@ -111,10 +111,26 @@ func support_targets(me: Unit, how: String) -> Array[Unit]:
 func hit(me: Unit, target: Unit, base_damage: int) -> void:
 	combat.deal_damage(me, target, scaled(me, base_damage), false)
 
+## Цели выбираются один раз, включая случайную цель очарования Аки.
+var _prepared_move: EnemyMove
+var _prepared_targets: Array[Unit] = []
+
+func prepare(me: Unit, move: EnemyMove) -> Array[Unit]:
+	_prepared_move = move
+	_prepared_targets = []
+	if move.damage > 0 or move.status != "" or move.kind == EnemyMove.Kind.SWALLOW:
+		_prepared_targets = aim_targets(me, move.aim)
+		return _prepared_targets
+	return support_targets(me, move.support_aim)
+
 ## Выполнить ход: сначала поля (урон, статус, щит, лечение), потом custom.
 func execute(me: Unit, move: EnemyMove) -> void:
+	var targets := _prepared_targets
+	if move != _prepared_move and (move.damage > 0 or move.status != ""):
+		targets = aim_targets(me, move.aim)
+	_prepared_move = null
+	_prepared_targets = []
 	if move.damage > 0 and not move.manual_damage:
-		var targets := aim_targets(me, move.aim)
 		for t in targets:
 			for i in range(maxi(1, move.hits)):
 				if not CardCombat.is_alive(me) or not CardCombat.is_alive(t):
@@ -123,7 +139,7 @@ func execute(me: Unit, move: EnemyMove) -> void:
 			if move.status != "" and CardCombat.is_alive(t):
 				combat.add_status(t, move.status, move.status_stacks, move.status_turns)
 	elif move.status != "":
-		for t in aim_targets(me, move.aim):
+		for t in targets:
 			combat.add_status(t, move.status, move.status_stacks, move.status_turns)
 	if move.shield > 0:
 		for u in support_targets(me, move.support_aim):

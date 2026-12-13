@@ -26,6 +26,7 @@ const SHIELD_ICON := "res://assets/ui/battle/intent_apply_shield.png"
 const SHIELD_ICON_SIZE := 58.0
 const SHIELD_FONT := 22
 var shield := 0
+var bubble: ShieldBubble
 var _shield_icon: TextureRect
 var _shield_num: Label
 var _shield_fill: ColorRect
@@ -235,6 +236,13 @@ func _update_shadow() -> void:
 ## Щит на юните (CardBattle обновляет при каждом изменении).
 func set_shield(amount: int) -> void:
 	shield = maxi(0, amount)
+	if shield > 0 and bubble == null:
+		bubble = ShieldBubble.new()
+		bubble.name = "ShieldBubble"
+		add_child(bubble)
+		move_child(bubble, sprite.get_index() + 1)
+	if bubble != null:
+		bubble.sync(self)
 	if unit != null:
 		update_visual()
 

@@ -28,6 +28,14 @@
       ]
     },
     {
+      "id": "tutorial_ambush",
+      "type": "story",
+      "lines": [
+        {"speaker": "witch", "text": "Всё равно они вышли какие-то злые. Хорошо, что получилось дать отпор."},
+        {"speaker": "witch", "emotion": "confusion", "text": "Стоп, а это кто?.."}
+      ]
+    },
+    {
       "id": "tutorial_rikka_after",
       "type": "story",
       "once": true,
@@ -36,7 +44,7 @@
           "speaker": "rikka",
           "speaker_name": "Девушка-кролик",
           "emotion": "",
-          "text": "О, ты, наконец, очнулась? Вот это тебя сделал этот слизень.",
+          "text": "О, ты, наконец, очнулась? Ну и потрепали тебя эти слизни!",
           "characters": [{"id": "rikka"}, {"id": "witch"}]
         },
 		{
@@ -50,21 +58,21 @@
           "speaker": "rikka",
           "speaker_name": "Девушка-кролик",
           "emotion": "wise",
-          "text": "В общем, тебя и слизня.",
+          "text": "В общем, тебя и слизней.",
           "characters": [{"id": "rikka"}, {"id": "witch"}]
         },
         {
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "confusion",
-          "text": "Тот Мистер Слизень... Он меня... Я даже записать ничего не успела!",
+          "text": "С первым-то я справилась... А тут ещё трое! Я даже записать ничего не успела!",
           "characters": [{"id": "rikka"}, {"id": "witch"}]
         },
         {
           "speaker": "rikka",
           "speaker_name": "Девушка-кролик",
           "emotion": "wise",
-          "text": "Да, слизней тут много... И зачем ты к нему полезла?",
+          "text": "Да, слизней тут много... И зачем ты к ним полезла?",
           "characters": [{"id": "rikka"}, {"id": "witch"}]
         },
         {
@@ -78,7 +86,7 @@
           "speaker": "witch",
           "speaker_name": "",
           "emotion": "confusion",
-          "text": "Я думала что сделаю их дружелюбнее, но, кажется, что-то напутала и он... Ох...",
+          "text": "Я думала что сделаю их дружелюбнее, но, кажется, что-то напутала и они... Ох...",
           "characters": [{"id": "rikka"}, {"id": "witch"}]
         },
 		{

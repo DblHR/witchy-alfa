@@ -644,6 +644,10 @@ func _add_kind_icons(c: CardInstance) -> void:
 		add_child(r)
 		x -= KIND_ICON_SIZE - 4.0
 
+## Реальное положение значка с учётом масштаба карты.
+func cost_badge_rect() -> Rect2:
+	return _cost_label.get_global_rect()
+
 func _make_cost_badge(cost: int) -> Panel:
 	_cost_value = cost
 	var badge := Panel.new()

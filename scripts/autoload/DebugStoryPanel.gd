@@ -225,7 +225,7 @@ func _force_warrior_quest_room() -> void:
 	push_warning("DebugStoryPanel: комнаты старого забега удалены, переход пропущен")
 
 func _ensure_current_room() -> RoomParams:
-	var room := DungRun.get_current_room() if DungRun != null else null
+	var room: RoomParams = DungRun.get_current_room() if DungRun != null else null
 	if room != null:
 		return room
 	room = RoomParams.new()

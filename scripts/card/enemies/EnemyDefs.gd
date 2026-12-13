@@ -173,7 +173,7 @@ static func _blob_mini() -> EnemyDef:
 
 ## Аки: лечит и прикрывает подруг, очаровывает героинь (карты очарованной разыгрываются против своих).
 static func _aki() -> EnemyDef:
-	var d := EnemyDef.new("aki_enemy", "Аки", "A")
+	var d := EnemyLayerBoss.new("aki_enemy", "Аки", "A")
 	d.char_id = "aki"
 	d.drops_goop = false
 	d.hp_min = 230
@@ -205,28 +205,35 @@ static func _aki() -> EnemyDef:
 
 ## Луиса: обмазывает переднюю героиню липкой слизью (5 новых стаков — оглушение), потом порет.
 static func _luisa() -> EnemyDef:
-	var d := EnemyDef.new("luisa_enemy", "Луиса", "A")
+	var d := EnemyLayerBoss.new("luisa_enemy", "Луиса", "A")
 	d.char_id = "luisa"
 	d.drops_goop = false
 	d.hp_min = 250
 	d.hp_max = 270
+	_luisa_moves(d, false)
+	d.phase_two = EnemyDef.new()
+	_luisa_moves(d.phase_two, true)
+	return d
+
+static func _luisa_moves(d: EnemyDef, phase_two: bool) -> void:
 	var m := d.add(_mv("tentacle", "Нежное щупальце", EnemyMove.Kind.ATTACK, 40))
-	m.damage = 14
+	m.damage = 17 if phase_two else 14
 	m.status = CardStatuses.STICKY_SLIME
-	m.status_stacks = 1
-	m = d.add(_mv("deep", "Глубокое проникновение", EnemyMove.Kind.DEBUFF, 30))
+	m.status_stacks = 2 if phase_two else 1
+	m = d.add(_mv("deep", "Глубокое проникновение", EnemyMove.Kind.DEBUFF, 25 if phase_two else 30))
 	m.status = CardStatuses.STICKY_SLIME
-	m.status_stacks = 3
+	m.status_stacks = 4 if phase_two else 3
 	m.max_in_row = 1
-	m.intent = "Липкая слизь +3"
-	m = d.add(_mv("spank", "Влажная порка", EnemyMove.Kind.ATTACK, 30))
+	m.intent = "Липкая слизь +%d" % m.status_stacks
+	m = d.add(_mv("spank", "Влажная порка", EnemyMove.Kind.ATTACK, 35 if phase_two else 30))
 	m.intent = "Порка {d} × слизь"
 	m.hits_per_status = CardStatuses.STICKY_SLIME
-	m.cond = func(api: EnemyApi, _me: Unit) -> bool:
+	m.cond = func(api: EnemyApi, me: Unit) -> bool:
 		var f := api.front_hero()
-		return f != null and api.combat.stacks(f, CardStatuses.STICKY_SLIME) >= 2
+		var need := 3 if bool(me.ai.get("layer_boss", false)) else 2
+		return f != null and api.combat.stacks(f, CardStatuses.STICKY_SLIME) >= need
 	# Удар за каждую липкую слизь на передней героине, слизь снимается.
-	m.damage = 8
+	m.damage = 10 if phase_two else 8
 	m.manual_damage = true
 	m.custom = func(api: EnemyApi, me: Unit, mv: EnemyMove) -> void:
 		var f := api.front_hero()
@@ -238,7 +245,7 @@ static func _luisa() -> EnemyDef:
 			if not CardCombat.is_alive(f) or not CardCombat.is_alive(me):
 				break
 			api.hit(me, f, mv.damage)
-	return d
+
 
 # --- S: Фуфу -----------------------------------------------------------------
 

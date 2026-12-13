@@ -6,15 +6,13 @@
 
 [sub_resource type="Resource" id="Resource_lure"]
 script = ExtResource("2_lure")
-base = 30
 
 [resource]
 script = ExtResource("3_def")
 id = "lure"
 title = "Приманка"
 target = 3
-tags = PackedStringArray("attack")
+tags = PackedStringArray("support")
 exhaust = 2
-description = "Наносит [d]{0}[/d] урона. Захватывает цель, если добить этой картой.
-Накладывает [e]очарование[/e] на 3 хода и [e]«на крючке»[/e] с шансом {0}%."
+description = "Накладывает [e]очарование[/e] на 3 хода."
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_lure")])
